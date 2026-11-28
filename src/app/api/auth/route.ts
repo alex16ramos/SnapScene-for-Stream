@@ -14,32 +14,72 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cleanRoom = room.trim().toLowerCase();
+    if (typeof password !== "string" || password.length === 0) {
+      return NextResponse.json(
+        { success: false, message: "La contraseña no puede estar vacía" },
+        { status: 400 }
+      );
+    }
 
-    // Check custom room password from Supabase if exists
+    const cleanRoom = room.trim().toLowerCase();
+    const supabase = createAdminClient();
+
+    // 1. Check if room exists in Supabase and has a password
     let customRoomPassword: string | null = null;
+    let roomExists = false;
+
     try {
-      const supabase = createAdminClient();
       const { data: roomData } = await supabase
         .from("rooms")
-        .select("password_hash")
+        .select("id, password_hash")
         .eq("id", cleanRoom)
         .maybeSingle();
 
-      if (roomData && roomData.password_hash) {
-        customRoomPassword = roomData.password_hash;
+      if (roomData) {
+        roomExists = true;
+        if (roomData.password_hash) {
+          customRoomPassword = roomData.password_hash;
+        }
       }
     } catch {
-      // In case Supabase is not reachable or tables not yet created, fallback to env
+      // In case Supabase is temporarily unreachable
     }
 
-    const isValid = validatePassword(password || "", customRoomPassword);
+    // 2. If room does NOT exist or does NOT have a password set yet:
+    // Create/set the room password with the user-provided password (any length & characters)
+    if (!roomExists || !customRoomPassword) {
+      try {
+        await supabase.from("rooms").upsert(
+          {
+            id: cleanRoom,
+            title: cleanRoom,
+            password_hash: password,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" }
+        );
 
-    if (!isValid) {
-      return NextResponse.json(
-        { success: false, message: "Contraseña incorrecta para esta sala" },
-        { status: 401 }
-      );
+        // Ensure overlay_states initial record exists
+        await supabase.from("overlay_states").upsert(
+          {
+            room_id: cleanRoom,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "room_id", ignoreDuplicates: true }
+        );
+      } catch (upsertErr) {
+        console.error("Error setting initial room password:", upsertErr);
+      }
+    } else {
+      // 3. Room already has a password -> Validate input
+      const isValid = validatePassword(password, customRoomPassword);
+
+      if (!isValid) {
+        return NextResponse.json(
+          { success: false, message: "Contraseña incorrecta para esta sala" },
+          { status: 401 }
+        );
+      }
     }
 
     const token = await signRoomToken(cleanRoom);
@@ -76,10 +116,26 @@ export async function GET(req: NextRequest) {
     const room = searchParams.get("room");
 
     if (!room) {
-      return NextResponse.json({ authenticated: false }, { status: 400 });
+      return NextResponse.json({ authenticated: false, has_password: false }, { status: 400 });
     }
 
     const cleanRoom = room.trim().toLowerCase();
+    const supabase = createAdminClient();
+
+    // Check if room has a password set
+    let hasPassword = false;
+    try {
+      const { data: roomData } = await supabase
+        .from("rooms")
+        .select("password_hash")
+        .eq("id", cleanRoom)
+        .maybeSingle();
+
+      hasPassword = !!(roomData && roomData.password_hash);
+    } catch {
+      // Fallback
+    }
+
     const cookieToken = req.cookies.get(`room_auth_${cleanRoom}`)?.value;
     const authHeader = req.headers.get("authorization");
     const headerToken = authHeader?.startsWith("Bearer ")
@@ -89,12 +145,20 @@ export async function GET(req: NextRequest) {
     const token = headerToken || cookieToken;
 
     if (!token) {
-      return NextResponse.json({ authenticated: false });
+      return NextResponse.json({
+        authenticated: false,
+        has_password: hasPassword,
+        room: cleanRoom,
+      });
     }
 
     const isValid = await verifyRoomToken(token, cleanRoom);
-    return NextResponse.json({ authenticated: isValid, room: cleanRoom });
+    return NextResponse.json({
+      authenticated: isValid,
+      has_password: hasPassword,
+      room: cleanRoom,
+    });
   } catch {
-    return NextResponse.json({ authenticated: false });
+    return NextResponse.json({ authenticated: false, has_password: false });
   }
 }
