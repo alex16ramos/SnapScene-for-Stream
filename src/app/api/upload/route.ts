@@ -117,12 +117,17 @@ export async function POST(req: NextRequest) {
       data: { publicUrl },
     } = supabase.storage.from("overlay-media").getPublicUrl(uploadData.path);
 
+    const defaultSimpleName =
+      targetType === "audio"
+        ? `Sonido ${(count ?? 0) + 1}`
+        : `Imagen ${(count ?? 0) + 1}`;
+
     // Save record to media_library table
     const { data: insertedItem, error: insertError } = await supabase
       .from("media_library")
       .insert({
         room_id: cleanRoom,
-        name: file.name.replace(/\.[^/.]+$/, ""), // clean name without extension
+        name: defaultSimpleName,
         url: publicUrl,
         media_type: targetType,
         size_bytes: file.size,

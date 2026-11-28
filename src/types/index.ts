@@ -1,5 +1,6 @@
 export type MediaType = 'image' | 'audio';
 export type AudioStatus = 'playing' | 'paused' | 'stopped';
+export type LayerType = 'image' | 'text';
 
 export interface Room {
   id: string;
@@ -11,8 +12,9 @@ export interface Room {
 
 export interface OverlayLayer {
   id: string;               // Unique id for the active layer
-  name: string;             // Layer display name (e.g. "Logo", "Alerta GG")
-  image_url: string;        // URL of image or GIF
+  name: string;             // Layer display name (e.g. "Imagen 1", "Texto 1")
+  type?: LayerType;         // 'image' | 'text' (defaults to 'image')
+  image_url: string;        // URL of image or GIF (for text, optional or empty)
   is_visible: boolean;      // Visibility toggle on overlay
   opacity: number;          // 0.00 to 1.00
   scale: number;            // 0.10 to 4.00 (uniform scale)
@@ -23,13 +25,48 @@ export interface OverlayLayer {
   auto_hide_seconds?: number; // 0 = permanent/manual, 5, 10, 15, 30...
   shown_at?: number;        // Timestamp when made visible
   z_index?: number;         // Stacking order
+
+  // Text layer specific properties (up to 5 text boxes)
+  text?: string;
+  font_family?: string;
+  font_size?: number;       // In px at 1920x1080 stage (e.g. 48)
+  is_bold?: boolean;
+  text_color?: string;      // Hex/RGB e.g. '#ffffff'
+  text_shadow_color?: string; // Hex/RGB e.g. '#000000'
+  text_shadow_blur?: number;  // 0 to 30 px
+  line_height?: number;     // 0.8 to 2.5
+  text_align?: 'left' | 'center' | 'right';
+  bg_color?: string;        // Box background color (e.g. 'transparent' or '#00000080')
+}
+
+export interface DrawingPoint {
+  x: number; // Coordinate in 1920x1080 stage
+  y: number; // Coordinate in 1920x1080 stage
+}
+
+export interface DrawingStroke {
+  id: string;
+  tool: 'pencil' | 'eraser';
+  points: DrawingPoint[];
+  color: string;
+  width: number;
+  opacity: number;
+}
+
+export interface DrawingLayer {
+  is_visible: boolean;
+  opacity: number;
+  strokes: DrawingStroke[];
 }
 
 export interface OverlayState {
   room_id: string;
   
-  // Active multiple layers
+  // Active multiple layers (images and text boxes)
   layers?: OverlayLayer[];
+
+  // Single unified drawing layer
+  drawing?: DrawingLayer;
 
   // Primary image controls (backwards-compatible & serialization fallback)
   image_url: string | null;
@@ -82,6 +119,13 @@ export interface AuthVerifyResponse {
 }
 
 export interface BroadcastUpdateEvent {
-  type: 'STATE_UPDATE' | 'PANIC_CLEAR' | 'SOUND_TRIGGER' | 'STOP_ALL_SOUNDS' | 'LAYERS_UPDATE' | 'MEDIA_UPDATE';
+  type:
+    | 'STATE_UPDATE'
+    | 'PANIC_CLEAR'
+    | 'SOUND_TRIGGER'
+    | 'STOP_ALL_SOUNDS'
+    | 'LAYERS_UPDATE'
+    | 'DRAWING_UPDATE'
+    | 'MEDIA_UPDATE';
   payload?: any;
 }

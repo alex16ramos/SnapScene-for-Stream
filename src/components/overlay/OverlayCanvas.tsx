@@ -1,8 +1,15 @@
 "use client";
 
 import React, { useEffect, useState, useRef, useCallback } from "react";
-import { OverlayState, OverlayLayer, SoundTrigger } from "@/types";
-import { DEFAULT_OVERLAY_STATE, getLayersFromState, normalizeLayer } from "@/lib/utils";
+import { OverlayState, OverlayLayer, SoundTrigger, DrawingLayer } from "@/types";
+import {
+  DEFAULT_OVERLAY_STATE,
+  DEFAULT_DRAWING_LAYER,
+  getLayersFromState,
+  getDrawingFromState,
+  normalizeLayer,
+  normalizeDrawing,
+} from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { OverlayAudio, OverlayAudioHandle } from "./OverlayAudio";
 
@@ -18,6 +25,7 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
   });
 
   const [activeLayers, setActiveLayers] = useState<OverlayLayer[]>([]);
+  const [drawing, setDrawing] = useState<DrawingLayer>(DEFAULT_DRAWING_LAYER);
   const layerTimersRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const audioHandleRef = useRef<OverlayAudioHandle | null>(null);
 
@@ -89,6 +97,8 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
             const layers = getLayersFromState(data.state);
             setActiveLayers(layers);
             updateLayerTimers(layers);
+            const d = getDrawingFromState(data.state);
+            setDrawing(d);
           }
         }
       } catch {
@@ -116,11 +126,14 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
             const layers = getLayersFromState(newState);
             setActiveLayers(layers);
             updateLayerTimers(layers);
+            const d = getDrawingFromState(newState);
+            setDrawing(d);
           }
         }
       )
       .on("broadcast", { event: "PANIC_CLEAR" }, () => {
         setActiveLayers((prev) => prev.map((l) => ({ ...l, is_visible: false })));
+        setDrawing((prev) => ({ ...prev, is_visible: false }));
         setState((prev) => ({
           ...prev,
           is_visible: false,
@@ -150,6 +163,11 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
           updateLayerTimers(normalized);
         }
       })
+      .on("broadcast", { event: "DRAWING_UPDATE" }, ({ payload }) => {
+        if (payload && payload.drawing) {
+          setDrawing(normalizeDrawing(payload.drawing));
+        }
+      })
       .on("broadcast", { event: "STATE_UPDATE" }, ({ payload }) => {
         if (payload) {
           setState((prev) => {
@@ -161,6 +179,9 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
               const layers = getLayersFromState(merged);
               setActiveLayers(layers);
               updateLayerTimers(layers);
+            }
+            if (payload.drawing) {
+              setDrawing(normalizeDrawing(payload.drawing));
             }
             return merged;
           });
@@ -197,7 +218,8 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
         style={{ width: "1920px", height: "1080px" }}
       >
         {activeLayers.map((layer, index) => {
-          if (!layer.is_visible || !layer.image_url) return null;
+          if (!layer.is_visible) return null;
+          if (layer.type !== "text" && !layer.image_url) return null;
 
           const sx = (layer.scale ?? 1.0) * (layer.scale_x ?? 1.0);
           const sy = (layer.scale ?? 1.0) * (layer.scale_y ?? 1.0);
@@ -215,23 +237,94 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
                 zIndex: layer.z_index || index + 1,
               }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={layer.image_url}
-                alt={layer.name || "Overlay Layer"}
-                className="select-none drop-shadow-2xl"
-                style={{
-                  maxWidth: "1920px",
-                  maxHeight: "1080px",
-                  display: "block",
-                }}
-                loading="eager"
-                decoding="async"
-                draggable={false}
-              />
+              {layer.type === "text" ? (
+                <div
+                  style={{
+                    fontFamily: layer.font_family || "Impact, sans-serif",
+                    fontSize: `${layer.font_size || 48}px`,
+                    fontWeight: layer.is_bold ? "bold" : "normal",
+                    color: layer.text_color || "#FFFFFF",
+                    textShadow: layer.text_shadow_color
+                      ? `0 0 ${layer.text_shadow_blur || 4}px ${layer.text_shadow_color}, 0 2px ${layer.text_shadow_blur || 4}px ${layer.text_shadow_color}`
+                      : "none",
+                    lineHeight: layer.line_height ?? 1.2,
+                    textAlign: layer.text_align || "center",
+                    backgroundColor: layer.bg_color || "transparent",
+                    padding:
+                      layer.bg_color && layer.bg_color !== "transparent"
+                        ? "8px 16px"
+                        : "4px 8px",
+                    borderRadius: "8px",
+                    whiteSpace: "pre-wrap",
+                    wordBreak: "break-word",
+                    maxWidth: "1800px",
+                    display: "inline-block",
+                  }}
+                  className="select-none drop-shadow-2xl"
+                >
+                  {layer.text || ""}
+                </div>
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={layer.image_url}
+                  alt={layer.name || "Overlay Layer"}
+                  className="select-none drop-shadow-2xl"
+                  style={{
+                    maxWidth: "1920px",
+                    maxHeight: "1080px",
+                    display: "block",
+                  }}
+                  loading="eager"
+                  decoding="async"
+                  draggable={false}
+                />
+              )}
             </div>
           );
         })}
+
+        {/* SVG Drawing Layer on 1920x1080 Stage */}
+        {drawing.is_visible && drawing.strokes.length > 0 && (
+          <svg
+            className="absolute inset-0 w-[1920px] h-[1080px] pointer-events-none select-none"
+            viewBox="0 0 1920 1080"
+            style={{ opacity: drawing.opacity, zIndex: 30 }}
+          >
+            {drawing.strokes.map((stroke) => {
+              if (!stroke.points || stroke.points.length === 0) return null;
+              if (stroke.points.length === 1) {
+                const p = stroke.points[0];
+                return (
+                  <circle
+                    key={stroke.id}
+                    cx={p.x}
+                    cy={p.y}
+                    r={stroke.width / 2}
+                    fill={stroke.color}
+                    opacity={stroke.opacity}
+                  />
+                );
+              }
+              const d = stroke.points.reduce(
+                (acc, pt, i) => `${acc} ${i === 0 ? "M" : "L"} ${pt.x} ${pt.y}`,
+                ""
+              );
+              return (
+                <path
+                  key={stroke.id}
+                  d={d}
+                  fill="none"
+                  stroke={stroke.color}
+                  strokeWidth={stroke.width}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity={stroke.opacity}
+                />
+              );
+            })}
+          </svg>
+        )}
       </div>
 
       {/* Polyphonic Sound & Music Player */}

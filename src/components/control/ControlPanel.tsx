@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { OverlayState, OverlayLayer, SoundTrigger } from "@/types";
+import { OverlayState, OverlayLayer, SoundTrigger, DrawingLayer, DrawingStroke } from "@/types";
 import {
   DEFAULT_OVERLAY_STATE,
+  DEFAULT_DRAWING_LAYER,
   getLayersFromState,
+  getDrawingFromState,
   serializeLayersToState,
   normalizeLayer,
+  normalizeDrawing,
 } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { PasswordGate } from "./PasswordGate";
@@ -14,7 +17,9 @@ import { RoomHeader } from "./RoomHeader";
 import { LivePreviewCanvas } from "./LivePreviewCanvas";
 import { ImageControls } from "./ImageControls";
 import { AudioControls } from "./AudioControls";
-import { ImageIcon, Music, LayoutGrid } from "lucide-react";
+import { TextControls } from "./TextControls";
+import { DrawingControls } from "./DrawingControls";
+import { ImageIcon, Music, Type, PenTool, LayoutGrid } from "lucide-react";
 
 interface ControlPanelProps {
   room: string;
@@ -34,8 +39,16 @@ export function ControlPanel({ room }: ControlPanelProps) {
   });
 
   const [layers, setLayers] = useState<OverlayLayer[]>([]);
+  const [drawing, setDrawing] = useState<DrawingLayer>(DEFAULT_DRAWING_LAYER);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"images" | "audio" | "both">("both");
+  const [activeTab, setActiveTab] = useState<"images" | "text" | "drawing" | "audio" | "both">("images");
+
+  // Drawing tools state
+  const [isDrawingModeActive, setIsDrawingModeActive] = useState<boolean>(false);
+  const [drawingTool, setDrawingTool] = useState<"pencil" | "eraser">("pencil");
+  const [strokeColor, setStrokeColor] = useState<string>("#EF4444");
+  const [strokeWidth, setStrokeWidth] = useState<number>(8);
+  const [strokeOpacity, setStrokeOpacity] = useState<number>(1.0);
 
   const channelRef = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -75,6 +88,9 @@ export function ControlPanel({ room }: ControlPanelProps) {
           setState(data.state);
           const initialLayers = getLayersFromState(data.state);
           setLayers(initialLayers);
+          const initialDrawing = getDrawingFromState(data.state);
+          setDrawing(initialDrawing);
+
           if (initialLayers.length > 0) {
             setSelectedLayerId((prev) => prev || initialLayers[0].id);
           }
@@ -127,6 +143,8 @@ export function ControlPanel({ room }: ControlPanelProps) {
             setState(newState);
             const updatedLayers = getLayersFromState(newState);
             setLayers(updatedLayers);
+            const updatedDrawing = getDrawingFromState(newState);
+            setDrawing(updatedDrawing);
           }
         }
       )
@@ -150,6 +168,12 @@ export function ControlPanel({ room }: ControlPanelProps) {
           setLayers(normalized);
         }
       })
+      .on("broadcast", { event: "DRAWING_UPDATE" }, ({ payload }) => {
+        // Synchronize drawing layer when another moderator draws
+        if (payload && payload.drawing) {
+          setDrawing(normalizeDrawing(payload.drawing));
+        }
+      })
       .on("broadcast", { event: "SOUND_TRIGGER" }, ({ payload }) => {
         // Synchronize sound status when another moderator plays audio
         if (payload) {
@@ -163,11 +187,11 @@ export function ControlPanel({ room }: ControlPanelProps) {
         }
       })
       .on("broadcast", { event: "MEDIA_UPDATE" }, () => {
-        // Instantly reload media list when another moderator adds/removes media
         setMediaVersion((v) => v + 1);
       })
       .on("broadcast", { event: "PANIC_CLEAR" }, () => {
         setLayers((prev) => prev.map((l) => ({ ...l, is_visible: false })));
+        setDrawing((prev) => ({ ...prev, is_visible: false }));
         setState((prev) => ({
           ...prev,
           is_visible: false,
@@ -229,14 +253,14 @@ export function ControlPanel({ room }: ControlPanelProps) {
   // 5. Broadcast & Persist Layers
   const broadcastAndPersistLayers = useCallback(
     (newLayers: OverlayLayer[]) => {
-      const statePayload = serializeLayersToState(newLayers);
+      const statePayload = serializeLayersToState(newLayers, drawing);
 
       setState((prev) => ({
         ...prev,
         ...statePayload,
       }));
 
-      // Broadcast instant layers update to OBS
+      // Broadcast instant layers update to OBS & peer moderators
       if (channelRef.current) {
         channelRef.current.send({
           type: "broadcast",
@@ -251,10 +275,37 @@ export function ControlPanel({ room }: ControlPanelProps) {
         persistState(statePayload);
       }, 350);
     },
-    [persistState]
+    [drawing, persistState]
   );
 
-  // 6. Layer actions: Add, Update, Remove, Toggle (using functional state updates)
+  // 6. Broadcast & Persist Drawing Layer
+  const broadcastAndPersistDrawing = useCallback(
+    (newDrawing: DrawingLayer) => {
+      setDrawing(newDrawing);
+      const statePayload = serializeLayersToState(layers, newDrawing);
+
+      setState((prev) => ({
+        ...prev,
+        ...statePayload,
+      }));
+
+      if (channelRef.current) {
+        channelRef.current.send({
+          type: "broadcast",
+          event: "DRAWING_UPDATE",
+          payload: { drawing: newDrawing },
+        });
+      }
+
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = setTimeout(() => {
+        persistState(statePayload);
+      }, 350);
+    },
+    [layers, persistState]
+  );
+
+  // 7. Layer actions: Add, Update, Remove, Toggle
   const handleAddLayer = useCallback(
     (media: { name: string; url: string }) => {
       setLayers((prevLayers) => {
@@ -269,6 +320,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
           const newLayer: OverlayLayer = {
             id: `layer-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
             name: media.name,
+            type: "image",
             image_url: media.url,
             is_visible: true,
             opacity: 1.0,
@@ -284,6 +336,49 @@ export function ControlPanel({ room }: ControlPanelProps) {
           updated = [...prevLayers, newLayer];
           setSelectedLayerId(newLayer.id);
         }
+        broadcastAndPersistLayers(updated);
+        return updated;
+      });
+    },
+    [broadcastAndPersistLayers]
+  );
+
+  // Add text layer (max 5)
+  const handleAddTextLayer = useCallback(
+    (customText?: string) => {
+      setLayers((prevLayers) => {
+        const textCount = prevLayers.filter((l) => l.type === "text").length;
+        if (textCount >= 5) return prevLayers;
+
+        const newLayer: OverlayLayer = {
+          id: `text-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          name: `Texto ${textCount + 1}`,
+          type: "text",
+          image_url: "",
+          text: customText || "¡Escribe aquí tu texto!",
+          font_family: "Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif",
+          font_size: 56,
+          is_bold: false,
+          text_color: "#FFFFFF",
+          text_shadow_color: "#000000",
+          text_shadow_blur: 6,
+          line_height: 1.2,
+          text_align: "center",
+          bg_color: "transparent",
+          is_visible: true,
+          opacity: 1.0,
+          scale: 1.0,
+          scale_x: 1.0,
+          scale_y: 1.0,
+          pos_x: 50.0,
+          pos_y: 50.0,
+          auto_hide_seconds: 0,
+          shown_at: Date.now(),
+          z_index: prevLayers.length + 10,
+        };
+
+        const updated = [...prevLayers, newLayer];
+        setSelectedLayerId(newLayer.id);
         broadcastAndPersistLayers(updated);
         return updated;
       });
@@ -320,7 +415,6 @@ export function ControlPanel({ room }: ControlPanelProps) {
 
   const handleReorderLayers = useCallback(
     (newLayers: OverlayLayer[]) => {
-      // Reassign z_index according to stack order: top item in list gets highest z-index (front)
       const updated = newLayers.map((l, index) => ({
         ...l,
         z_index: (newLayers.length - index) * 10,
@@ -355,7 +449,71 @@ export function ControlPanel({ room }: ControlPanelProps) {
     [selectedLayerId, handleUpdateLayer]
   );
 
-  // 7. Audio triggers & updates
+  // 8. Drawing Handlers
+  const handleAddDrawingStroke = useCallback(
+    (stroke: DrawingStroke) => {
+      setDrawing((prev) => {
+        const updated = {
+          ...prev,
+          strokes: [...prev.strokes, stroke],
+        };
+        broadcastAndPersistDrawing(updated);
+        return updated;
+      });
+    },
+    [broadcastAndPersistDrawing]
+  );
+
+  const handleEraseDrawingAt = useCallback(
+    (x: number, y: number, radius: number) => {
+      setDrawing((prev) => {
+        const filtered = prev.strokes.filter((stroke) => {
+          const hits = stroke.points.some(
+            (p) => Math.hypot(p.x - x, p.y - y) <= radius
+          );
+          return !hits;
+        });
+
+        if (filtered.length !== prev.strokes.length) {
+          const updated = { ...prev, strokes: filtered };
+          broadcastAndPersistDrawing(updated);
+          return updated;
+        }
+        return prev;
+      });
+    },
+    [broadcastAndPersistDrawing]
+  );
+
+  const handleUndoStroke = useCallback(() => {
+    setDrawing((prev) => {
+      if (prev.strokes.length === 0) return prev;
+      const updated = {
+        ...prev,
+        strokes: prev.strokes.slice(0, -1),
+      };
+      broadcastAndPersistDrawing(updated);
+      return updated;
+    });
+  }, [broadcastAndPersistDrawing]);
+
+  const handleClearDrawing = useCallback(() => {
+    const updated: DrawingLayer = {
+      ...drawing,
+      strokes: [],
+    };
+    broadcastAndPersistDrawing(updated);
+  }, [drawing, broadcastAndPersistDrawing]);
+
+  const handleToggleDrawingVisibility = useCallback(() => {
+    const updated: DrawingLayer = {
+      ...drawing,
+      is_visible: !drawing.is_visible,
+    };
+    broadcastAndPersistDrawing(updated);
+  }, [drawing, broadcastAndPersistDrawing]);
+
+  // 9. Audio triggers & updates
   const handleUpdate = useCallback(
     (partial: Partial<OverlayState>) => {
       setState((prev) => ({ ...prev, ...partial }));
@@ -414,13 +572,15 @@ export function ControlPanel({ room }: ControlPanelProps) {
     handleUpdate({ audio_status: "stopped" });
   }, [handleUpdate]);
 
-  // 8. Panic Button
+  // 10. Panic Button
   const handlePanic = useCallback(() => {
     const clearedLayers = layers.map((l) => ({ ...l, is_visible: false }));
     setLayers(clearedLayers);
+    const clearedDrawing = { ...drawing, is_visible: false };
+    setDrawing(clearedDrawing);
 
     const panicData: Partial<OverlayState> = {
-      ...serializeLayersToState(clearedLayers),
+      ...serializeLayersToState(clearedLayers, clearedDrawing),
       is_visible: false,
       audio_status: "stopped",
     };
@@ -441,13 +601,13 @@ export function ControlPanel({ room }: ControlPanelProps) {
     }
 
     persistState(panicData);
-  }, [layers, persistState]);
+  }, [layers, drawing, persistState]);
 
   if (isAuthChecking) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center space-y-3">
         <div className="w-8 h-8 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs text-slate-400 font-medium">Cargando sala {room}...</p>
+        <p className="text-sm text-slate-400 font-medium">Cargando sala {room}...</p>
       </div>
     );
   }
@@ -460,6 +620,9 @@ export function ControlPanel({ room }: ControlPanelProps) {
       />
     );
   }
+
+  const imageLayers = layers.filter((l) => l.type !== "text");
+  const textLayers = layers.filter((l) => l.type === "text");
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
@@ -474,58 +637,91 @@ export function ControlPanel({ room }: ControlPanelProps) {
       <main className="flex-1 max-w-[1780px] w-full mx-auto p-3 sm:p-5">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* LEFT SIDE: Compact Tool Panels (Col-Span-4, Scrollable) */}
-          <div className="lg:col-span-4 space-y-3 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:pr-1.5">
-            {/* View Switcher Tabs (Imágenes / Sonidos / Ambos) */}
-            <div className="flex items-center p-1 bg-slate-900 border border-slate-800 rounded-xl text-xs font-semibold">
+          <div className="lg:col-span-4 space-y-3.5 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:pr-1.5">
+            {/* View Switcher Tabs: Imágenes, Textos, Dibujo, Sonidos */}
+            <div className="grid grid-cols-4 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl gap-1 text-xs font-semibold">
               <button
-                onClick={() => setActiveTab("images")}
-                className={`flex-1 flex items-center justify-center space-x-1.5 py-1.5 rounded-lg transition-all ${
+                onClick={() => {
+                  setActiveTab("images");
+                  setIsDrawingModeActive(false);
+                }}
+                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${
                   activeTab === "images"
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-indigo-600 text-white shadow-md font-bold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
                 }`}
               >
-                <ImageIcon className="w-3.5 h-3.5" />
-                <span>Imágenes</span>
-                {layers.length > 0 && (
-                  <span className="text-[10px] bg-slate-950/60 px-1.5 rounded-full font-mono">
-                    {layers.length}
+                <ImageIcon className="w-4 h-4 flex-shrink-0" />
+                <span className="truncate">Imágenes</span>
+                {imageLayers.length > 0 && (
+                  <span className="text-[11px] bg-slate-950/60 px-1.5 py-0.2 rounded-full font-mono">
+                    {imageLayers.length}
                   </span>
                 )}
               </button>
 
               <button
-                onClick={() => setActiveTab("audio")}
-                className={`flex-1 flex items-center justify-center space-x-1.5 py-1.5 rounded-lg transition-all ${
-                  activeTab === "audio"
-                    ? "bg-emerald-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
+                onClick={() => {
+                  setActiveTab("text");
+                  setIsDrawingModeActive(false);
+                }}
+                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${
+                  activeTab === "text"
+                    ? "bg-indigo-600 text-white shadow-md font-bold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
                 }`}
               >
-                <Music className="w-3.5 h-3.5" />
-                <span>Sonidos</span>
+                <Type className="w-4 h-4 flex-shrink-0" />
+                <span className="truncate">Textos</span>
+                {textLayers.length > 0 && (
+                  <span className="text-[11px] bg-slate-950/60 px-1.5 py-0.2 rounded-full font-mono">
+                    {textLayers.length}
+                  </span>
+                )}
               </button>
 
               <button
-                onClick={() => setActiveTab("both")}
-                className={`flex items-center justify-center space-x-1 px-2.5 py-1.5 rounded-lg transition-all ${
-                  activeTab === "both"
-                    ? "bg-slate-800 text-slate-200 shadow-sm border border-slate-700"
-                    : "text-slate-400 hover:text-slate-200"
+                onClick={() => {
+                  setActiveTab("drawing");
+                  setIsDrawingModeActive(true);
+                }}
+                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${
+                  activeTab === "drawing"
+                    ? "bg-pink-600 text-white shadow-md font-bold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
                 }`}
-                title="Mostrar ambos paneles"
               >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span className="text-[11px]">Ambos</span>
+                <PenTool className="w-4 h-4 flex-shrink-0" />
+                <span className="truncate">Dibujo</span>
+                {drawing.strokes.length > 0 && (
+                  <span className="text-[11px] bg-slate-950/60 px-1.5 py-0.2 rounded-full font-mono">
+                    {drawing.strokes.length}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => {
+                  setActiveTab("audio");
+                  setIsDrawingModeActive(false);
+                }}
+                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${
+                  activeTab === "audio"
+                    ? "bg-emerald-600 text-white shadow-md font-bold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                }`}
+              >
+                <Music className="w-4 h-4 flex-shrink-0" />
+                <span className="truncate">Sonidos</span>
               </button>
             </div>
 
             {/* Image Controls Panel */}
-            {(activeTab === "images" || activeTab === "both") && (
+            {activeTab === "images" && (
               <ImageControls
                 room={room}
                 state={state}
-                layers={layers}
+                layers={imageLayers}
                 selectedLayerId={selectedLayerId}
                 token={token}
                 mediaVersion={mediaVersion}
@@ -539,8 +735,45 @@ export function ControlPanel({ room }: ControlPanelProps) {
               />
             )}
 
+            {/* Text Controls Panel (Max 5 Text Boxes) */}
+            {activeTab === "text" && (
+              <TextControls
+                layers={layers}
+                selectedLayerId={selectedLayerId}
+                onSelectLayer={setSelectedLayerId}
+                onAddTextLayer={handleAddTextLayer}
+                onUpdateLayer={handleUpdateLayer}
+                onRemoveLayer={handleRemoveLayer}
+                onReorderLayers={handleReorderLayers}
+              />
+            )}
+
+            {/* Drawing Controls Panel (Single Drawing Layer) */}
+            {activeTab === "drawing" && (
+              <DrawingControls
+                drawing={drawing}
+                isDrawingModeActive={isDrawingModeActive}
+                activeTool={drawingTool}
+                strokeColor={strokeColor}
+                strokeWidth={strokeWidth}
+                strokeOpacity={strokeOpacity}
+                onToggleDrawingMode={setIsDrawingModeActive}
+                onChangeTool={setDrawingTool}
+                onChangeColor={setStrokeColor}
+                onChangeWidth={setStrokeWidth}
+                onChangeOpacity={setStrokeOpacity}
+                onUndoStroke={handleUndoStroke}
+                onClearDrawing={handleClearDrawing}
+                onToggleVisibility={handleToggleDrawingVisibility}
+                onUpdateDrawingLayer={(partial) => {
+                  const updated = { ...drawing, ...partial };
+                  broadcastAndPersistDrawing(updated);
+                }}
+              />
+            )}
+
             {/* Audio Controls Panel */}
-            {(activeTab === "audio" || activeTab === "both") && (
+            {activeTab === "audio" && (
               <AudioControls
                 room={room}
                 state={state}
@@ -561,11 +794,19 @@ export function ControlPanel({ room }: ControlPanelProps) {
               state={state}
               layers={layers}
               selectedLayerId={selectedLayerId}
+              drawing={drawing}
+              isDrawingModeActive={isDrawingModeActive}
+              activeDrawingTool={drawingTool}
+              strokeColor={strokeColor}
+              strokeWidth={strokeWidth}
+              strokeOpacity={strokeOpacity}
               onSelectLayer={setSelectedLayerId}
               onUpdateLayer={handleUpdateLayer}
               onQuickPosition={handleQuickPosition}
               onVisibilityToggle={handleVisibilityToggle}
               onDeleteLayer={handleRemoveLayer}
+              onAddDrawingStroke={handleAddDrawingStroke}
+              onEraseDrawingAt={handleEraseDrawingAt}
             />
           </div>
         </div>

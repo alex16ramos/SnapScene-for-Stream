@@ -16,6 +16,9 @@ import {
   AlertCircle,
   Clock,
   ExternalLink,
+  Pencil,
+  Check,
+  X,
 } from "lucide-react";
 import { OverlayState, MediaItem, SoundTrigger } from "@/types";
 import { extractMediaName } from "@/lib/utils";
@@ -76,6 +79,10 @@ export function AudioControls({
   const [isUploading, setIsUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Inline rename state
+  const [editingSoundId, setEditingSoundId] = useState<string | null>(null);
+  const [editingSoundName, setEditingSoundName] = useState<string>("");
 
   // Load saved sounds from API
   const loadSavedSounds = useCallback(async () => {
@@ -212,7 +219,7 @@ export function AudioControls({
     }
 
     if (!targetName) {
-      targetName = extractMediaName(targetUrl, `Sonido ${savedSounds.length + 1}`);
+      targetName = `Sonido ${savedSounds.length + 1}`;
     }
 
     triggerPolyphonicSound(targetUrl, targetName);
@@ -245,6 +252,38 @@ export function AudioControls({
 
     setAudioUrlInput("");
     setAudioNameInput("");
+  };
+
+  // Rename saved sound
+  const handleSaveSoundRename = async (id: string, e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleanName = editingSoundName.trim();
+    if (!cleanName) {
+      setEditingSoundId(null);
+      return;
+    }
+
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch("/api/media", {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ id, room, name: cleanName }),
+      });
+
+      if (res.ok) {
+        setSavedSounds((prev) =>
+          prev.map((item) => (item.id === id ? { ...item, name: cleanName } : item))
+        );
+        onMediaChanged?.();
+      }
+    } catch {
+      // Safe catch
+    } finally {
+      setEditingSoundId(null);
+    }
   };
 
   // Delete sound
@@ -354,42 +393,94 @@ export function AudioControls({
       </div>
 
       {/* Saved Soundboard Buttons (10 max) */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-sm font-semibold text-slate-300">
           <div className="flex items-center space-x-1.5">
-            <FolderOpen className="w-3.5 h-3.5 text-emerald-400" />
+            <FolderOpen className="w-4 h-4 text-emerald-400" />
             <span>Botonera ({savedSounds.length}/{MAX_AUDIO_LIMIT})</span>
           </div>
-          <span className="text-[10px] text-slate-500">Clic para disparar</span>
+          <span className="text-xs text-slate-500 font-mono">Clic para reproducir</span>
         </div>
 
         {savedSounds.length > 0 ? (
-          <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-0.5">
-            {savedSounds.map((sound) => (
-              <div
-                key={sound.id}
-                onClick={() => triggerPolyphonicSound(sound.url, sound.name)}
-                className="group flex items-center justify-between px-2.5 py-1.5 bg-slate-950/80 hover:bg-emerald-950/30 border border-slate-800 hover:border-emerald-500/40 rounded-lg cursor-pointer transition-all active:scale-95"
-              >
-                <div className="flex items-center space-x-1.5 truncate">
-                  <Play className="w-2.5 h-2.5 fill-emerald-400 text-emerald-400 flex-shrink-0" />
-                  <span className="text-[11px] font-medium text-slate-200 truncate">
-                    {sound.name}
-                  </span>
-                </div>
+          <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-0.5">
+            {savedSounds.map((sound) => {
+              const isEditing = editingSoundId === sound.id;
 
-                <button
-                  onClick={(e) => handleDeleteSavedSound(sound.id, e)}
-                  className="p-1 text-slate-400 hover:text-white hover:bg-rose-600 rounded transition-colors ml-1 flex-shrink-0"
-                  title="Eliminar sonido de la botonera"
+              return (
+                <div
+                  key={sound.id}
+                  onClick={() => {
+                    if (!isEditing) triggerPolyphonicSound(sound.url, sound.name);
+                  }}
+                  className="group flex items-center justify-between px-3 py-2 bg-slate-950/80 hover:bg-emerald-950/30 border border-slate-800 hover:border-emerald-500/40 rounded-xl cursor-pointer transition-all active:scale-98 shadow-sm"
                 >
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              </div>
-            ))}
+                  {isEditing ? (
+                    <div
+                      className="flex-1 flex items-center gap-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="text"
+                        value={editingSoundName}
+                        onChange={(e) => setEditingSoundName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleSaveSoundRename(sound.id);
+                          if (e.key === "Escape") setEditingSoundId(null);
+                        }}
+                        autoFocus
+                        className="w-full bg-slate-900 border border-emerald-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none"
+                      />
+                      <button
+                        onClick={() => handleSaveSoundRename(sound.id)}
+                        className="p-1 text-emerald-400 hover:text-white bg-slate-900 rounded"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => setEditingSoundId(null)}
+                        className="p-1 text-slate-400 hover:text-white bg-slate-900 rounded"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex items-center space-x-2 truncate">
+                        <Play className="w-3.5 h-3.5 fill-emerald-400 text-emerald-400 flex-shrink-0" />
+                        <span className="text-xs font-semibold text-slate-200 truncate">
+                          {sound.name}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center space-x-0.5 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 ml-1">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingSoundId(sound.id);
+                            setEditingSoundName(sound.name);
+                          }}
+                          className="p-1 text-slate-400 hover:text-indigo-300 hover:bg-slate-800 rounded transition-colors"
+                          title="Renombrar sonido"
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={(e) => handleDeleteSavedSound(sound.id, e)}
+                          className="p-1 text-slate-400 hover:text-white hover:bg-rose-600 rounded transition-colors"
+                          title="Eliminar sonido de la botonera"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
           </div>
         ) : (
-          <p className="text-[11px] text-slate-500 text-center py-2">
+          <p className="text-xs text-slate-500 text-center py-3">
             No tienes sonidos guardados aún.
           </p>
         )}
@@ -397,19 +488,19 @@ export function AudioControls({
 
       {/* Preset Sounds */}
       <div>
-        <div className="flex items-center space-x-1 text-[11px] font-semibold text-slate-400 mb-1.5">
-          <Zap className="w-3 h-3 text-amber-400" />
+        <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-400 mb-1.5">
+          <Zap className="w-3.5 h-3.5 text-amber-400" />
           <span>Presets Rápidos:</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
           {DEFAULT_PRESET_SOUNDS.map((sound) => (
             <button
               key={sound.name}
               onClick={() => triggerPolyphonicSound(sound.url, sound.name)}
-              className="flex items-center justify-between px-2 py-1 bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 rounded text-slate-200 text-[10px] font-medium transition-all truncate"
+              className="flex items-center justify-between px-2.5 py-1.5 bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 rounded-lg text-slate-200 text-xs font-medium transition-all truncate"
             >
               <span className="truncate">{sound.name}</span>
-              <Play className="w-2 h-2 fill-emerald-400 text-emerald-400 flex-shrink-0 ml-1" />
+              <Play className="w-2.5 h-2.5 fill-emerald-400 text-emerald-400 flex-shrink-0 ml-1" />
             </button>
           ))}
         </div>

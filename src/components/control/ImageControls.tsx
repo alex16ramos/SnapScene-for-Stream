@@ -20,6 +20,8 @@ import {
   ExternalLink,
   ChevronUp,
   ChevronDown,
+  Pencil,
+  X,
 } from "lucide-react";
 import { OverlayState, OverlayLayer, MediaItem } from "@/types";
 import { parseGiphyUrl, extractMediaName } from "@/lib/utils";
@@ -74,6 +76,10 @@ export function ImageControls({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Inline rename state
+  const [editingImageId, setEditingImageId] = useState<string | null>(null);
+  const [editingImageName, setEditingImageName] = useState<string>("");
 
   // Selected layer
   const activeLayer = layers.find((l) => l.id === selectedLayerId) || null;
@@ -173,7 +179,7 @@ export function ImageControls({
     const rawUrl = urlInput.trim();
     const targetUrl = parseGiphyUrl(rawUrl);
     const targetName =
-      nameInput.trim() || extractMediaName(rawUrl, `Imagen ${savedImages.length + 1}`);
+      nameInput.trim() || `Imagen ${savedImages.length + 1}`;
 
     onAddLayer({ name: targetName, url: targetUrl });
 
@@ -207,10 +213,49 @@ export function ImageControls({
     setNameInput("");
   };
 
-  // Delete saved image
+  // Rename saved image
+  const handleSaveRename = async (id: string, e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleanName = editingImageName.trim();
+    if (!cleanName) {
+      setEditingImageId(null);
+      return;
+    }
+
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch("/api/media", {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ id, room, name: cleanName }),
+      });
+
+      if (res.ok) {
+        setSavedImages((prev) =>
+          prev.map((item) => (item.id === id ? { ...item, name: cleanName } : item))
+        );
+        onMediaChanged?.();
+      }
+    } catch {
+      // Safe catch
+    } finally {
+      setEditingImageId(null);
+    }
+  };
+
+  // Delete saved image (with cascade delete from overlay stage)
   const handleDeleteSavedImage = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setErrorMsg(null);
+
+    const targetItem = savedImages.find((img) => img.id === id);
+    if (targetItem) {
+      // Cascade delete: remove any active layer currently displaying this image
+      const activeUsingThis = layers.filter((l) => l.image_url === targetItem.url);
+      activeUsingThis.forEach((l) => onRemoveLayer(l.id));
+    }
 
     try {
       const headers: Record<string, string> = {};
@@ -525,33 +570,36 @@ export function ImageControls({
 
       {/* Saved Gallery (10 items max) */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+        <div className="flex items-center justify-between text-sm font-semibold text-slate-300">
           <div className="flex items-center space-x-1.5">
-            <FolderOpen className="w-3.5 h-3.5 text-indigo-400" />
+            <FolderOpen className="w-4 h-4 text-indigo-400" />
             <span>Galería Guardada ({savedImages.length}/{MAX_IMAGE_LIMIT})</span>
           </div>
-          <span className="text-[10px] text-slate-500">+ para activar</span>
+          <span className="text-xs text-slate-500 font-mono">+ para activar</span>
         </div>
 
         {savedImages.length > 0 ? (
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-5 gap-2">
             {savedImages.map((img) => {
               const isAlreadyActive = layers.some(
                 (l) => l.image_url === img.url && l.is_visible
               );
+              const isEditing = editingImageId === img.id;
 
               return (
                 <div
                   key={img.id}
-                  onClick={() => onAddLayer({ name: img.name, url: img.url })}
-                  className={`group relative rounded-lg border p-1 cursor-pointer transition-all flex flex-col items-center bg-slate-950/70 hover:bg-slate-900 ${
+                  onClick={() => {
+                    if (!isEditing) onAddLayer({ name: img.name, url: img.url });
+                  }}
+                  className={`group relative rounded-xl border p-1.5 cursor-pointer transition-all flex flex-col items-center bg-slate-950/80 hover:bg-slate-900 ${
                     isAlreadyActive
                       ? "border-emerald-500 ring-1 ring-emerald-500/40"
                       : "border-slate-800 hover:border-slate-700"
                   }`}
-                  title={`${img.name} (Clic para añadir a pantalla)`}
+                  title={`${img.name} (Clic para proyectar en OBS)`}
                 >
-                  <div className="w-full h-11 bg-slate-900 rounded overflow-hidden flex items-center justify-center relative">
+                  <div className="w-full h-14 bg-slate-900 rounded-lg overflow-hidden flex items-center justify-center relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={img.url}
@@ -559,32 +607,79 @@ export function ImageControls({
                       className="w-full h-full object-contain"
                     />
                     {isAlreadyActive ? (
-                      <div className="absolute top-0.5 left-0.5 bg-emerald-500 text-white rounded-full p-0.5 shadow">
-                        <Check className="w-2.5 h-2.5" />
+                      <div className="absolute top-1 left-1 bg-emerald-500 text-white rounded-full p-0.5 shadow">
+                        <Check className="w-3 h-3" />
                       </div>
                     ) : (
                       <div className="absolute inset-0 bg-indigo-600/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        <Plus className="w-3 h-3 text-white" />
+                        <Plus className="w-4 h-4 text-white" />
                       </div>
                     )}
-                    {/* Delete button from library */}
-                    <button
-                      onClick={(e) => handleDeleteSavedImage(img.id, e)}
-                      className="absolute top-0.5 right-0.5 p-0.5 bg-slate-950/85 hover:bg-rose-600 text-slate-400 hover:text-white rounded transition-all opacity-0 group-hover:opacity-100 shadow z-20"
-                      title="Eliminar de la galería"
-                    >
-                      <Trash2 className="w-2.5 h-2.5" />
-                    </button>
+
+                    {/* Action buttons (Rename & Delete) */}
+                    <div className="absolute top-1 right-1 flex items-center space-x-0.5 opacity-0 group-hover:opacity-100 transition-all z-20">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingImageId(img.id);
+                          setEditingImageName(img.name);
+                        }}
+                        className="p-1 bg-slate-950/90 hover:bg-indigo-600 text-slate-300 hover:text-white rounded shadow"
+                        title="Renombrar imagen"
+                      >
+                        <Pencil className="w-2.5 h-2.5" />
+                      </button>
+                      <button
+                        onClick={(e) => handleDeleteSavedImage(img.id, e)}
+                        className="p-1 bg-slate-950/90 hover:bg-rose-600 text-slate-300 hover:text-white rounded shadow"
+                        title="Eliminar de la galería"
+                      >
+                        <Trash2 className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
                   </div>
-                  <span className="text-[9px] font-medium text-slate-300 truncate w-full text-center mt-1">
-                    {img.name}
-                  </span>
+
+                  {/* Name or inline rename input */}
+                  {isEditing ? (
+                    <div
+                      className="w-full mt-1.5 flex items-center gap-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="text"
+                        value={editingImageName}
+                        onChange={(e) => setEditingImageName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleSaveRename(img.id);
+                          if (e.key === "Escape") setEditingImageId(null);
+                        }}
+                        autoFocus
+                        className="w-full bg-slate-900 border border-indigo-500 rounded px-1 py-0.5 text-xs text-white focus:outline-none"
+                      />
+                      <button
+                        onClick={() => handleSaveRename(img.id)}
+                        className="p-1 text-emerald-400 hover:text-white bg-slate-900 rounded"
+                      >
+                        <Check className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={() => setEditingImageId(null)}
+                        className="p-1 text-slate-400 hover:text-white bg-slate-900 rounded"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-200 truncate w-full text-center mt-1.5 px-0.5">
+                      {img.name}
+                    </span>
+                  )}
                 </div>
               );
             })}
           </div>
         ) : (
-          <p className="text-[11px] text-slate-500 text-center py-2">
+          <p className="text-xs text-slate-500 text-center py-3">
             No tienes imágenes guardadas. Arrastra archivos abajo.
           </p>
         )}

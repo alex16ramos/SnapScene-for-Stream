@@ -101,11 +101,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const defaultSimpleName =
+      targetType === "audio"
+        ? `Sonido ${(count ?? 0) + 1}`
+        : `Imagen ${(count ?? 0) + 1}`;
+
+    const cleanInputName = name.trim();
+    const finalName =
+      !cleanInputName ||
+      cleanInputName.startsWith("http") ||
+      cleanInputName.includes(".gif") ||
+      cleanInputName.includes(".mp3")
+        ? defaultSimpleName
+        : cleanInputName;
+
     const { data: item, error: insertError } = await supabase
       .from("media_library")
       .insert({
         room_id: cleanRoom,
-        name: name.trim(),
+        name: finalName,
         url: url.trim(),
         media_type: targetType,
       })
@@ -175,6 +189,70 @@ export async function DELETE(req: NextRequest) {
     }
 
     return NextResponse.json({ success: true, message: "Elemento eliminado" });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Error del servidor";
+    return NextResponse.json({ success: false, message }, { status: 500 });
+  }
+}
+
+// PATCH /api/media (rename item in library)
+export async function PATCH(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { id, room, name } = body;
+
+    if (!id || !room || !name || typeof name !== "string") {
+      return NextResponse.json(
+        { success: false, message: "ID, sala y nuevo nombre requeridos" },
+        { status: 400 }
+      );
+    }
+
+    const cleanRoom = room.trim().toLowerCase();
+    const cleanName = name.trim().slice(0, 60);
+
+    if (!cleanName) {
+      return NextResponse.json(
+        { success: false, message: "El nombre no puede estar vacío" },
+        { status: 400 }
+      );
+    }
+
+    // Verify token
+    const cookieToken = req.cookies.get(`room_auth_${cleanRoom}`)?.value;
+    const authHeader = req.headers.get("authorization");
+    const headerToken = authHeader?.startsWith("Bearer ")
+      ? authHeader.substring(7)
+      : null;
+    const token = headerToken || cookieToken;
+
+    if (!token) {
+      return NextResponse.json({ success: false, message: "No autorizado" }, { status: 401 });
+    }
+
+    const isValid = await verifyRoomToken(token, cleanRoom);
+    if (!isValid) {
+      return NextResponse.json({ success: false, message: "Sesión inválida" }, { status: 403 });
+    }
+
+    const supabase = createAdminClient();
+
+    const { data: item, error: updateError } = await supabase
+      .from("media_library")
+      .update({ name: cleanName })
+      .eq("id", id)
+      .eq("room_id", cleanRoom)
+      .select()
+      .single();
+
+    if (updateError) {
+      return NextResponse.json(
+        { success: false, message: updateError.message },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ success: true, item });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Error del servidor";
     return NextResponse.json({ success: false, message }, { status: 500 });

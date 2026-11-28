@@ -2,7 +2,6 @@
 
 import React, { useRef, useState, useEffect } from "react";
 import {
-  Move,
   Eye,
   EyeOff,
   Crosshair,
@@ -10,34 +9,54 @@ import {
   Layers,
   Maximize2,
   Trash2,
+  PenTool,
+  Type,
 } from "lucide-react";
-import { OverlayState, OverlayLayer } from "@/types";
+import { OverlayState, OverlayLayer, DrawingLayer, DrawingStroke } from "@/types";
 import { extractMediaName } from "@/lib/utils";
 
 interface LivePreviewCanvasProps {
   state: OverlayState;
   layers: OverlayLayer[];
   selectedLayerId: string | null;
+  drawing?: DrawingLayer;
+  isDrawingModeActive?: boolean;
+  activeDrawingTool?: "pencil" | "eraser";
+  strokeColor?: string;
+  strokeWidth?: number;
+  strokeOpacity?: number;
   onSelectLayer: (layerId: string | null) => void;
   onUpdateLayer: (layerId: string, partial: Partial<OverlayLayer>) => void;
   onQuickPosition: (posX: number, posY: number) => void;
   onVisibilityToggle: (layerId?: string) => void;
   onDeleteLayer?: (layerId: string) => void;
+  onAddDrawingStroke?: (stroke: DrawingStroke) => void;
+  onEraseDrawingAt?: (x: number, y: number, radius: number) => void;
 }
 
 export function LivePreviewCanvas({
   state,
   layers,
   selectedLayerId,
+  drawing,
+  isDrawingModeActive = false,
+  activeDrawingTool = "pencil",
+  strokeColor = "#EF4444",
+  strokeWidth = 8,
+  strokeOpacity = 1.0,
   onSelectLayer,
   onUpdateLayer,
   onQuickPosition,
   onVisibilityToggle,
   onDeleteLayer,
+  onAddDrawingStroke,
+  onEraseDrawingAt,
 }: LivePreviewCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageScale, setStageScale] = useState<number>(0.5);
   const [isInteracting, setIsInteracting] = useState(false);
+  const [liveStroke, setLiveStroke] = useState<DrawingStroke | null>(null);
 
   // Dynamically calculate scale factor to fit 1920x1080 stage inside responsive container
   useEffect(() => {
@@ -65,6 +84,7 @@ export function LivePreviewCanvas({
 
   // Window-level smooth delta dragging
   const handleLayerPointerDown = (e: React.PointerEvent, layer: OverlayLayer) => {
+    if (isDrawingModeActive) return; // Prioritize drawing if drawing mode is active
     e.preventDefault();
     e.stopPropagation();
     onSelectLayer(layer.id);
@@ -116,16 +136,16 @@ export function LivePreviewCanvas({
     const containerRect = containerRef.current.getBoundingClientRect();
 
     const layerEl = (e.currentTarget as HTMLElement).closest("[data-layer-id]") as HTMLElement;
-    const imgEl = layerEl?.querySelector("img");
-    const imgRect = imgEl ? imgEl.getBoundingClientRect() : containerRect;
+    const contentEl = layerEl?.querySelector("img, div[data-text-content]") || layerEl;
+    const contentRect = contentEl ? contentEl.getBoundingClientRect() : containerRect;
 
     const startX = e.clientX;
     const startY = e.clientY;
     const startPosX = layer.pos_x;
     const startPosY = layer.pos_y;
     const startScale = Math.max(0.01, layer.scale || 1.0);
-    const startWidthPercent = Math.max(1, (imgRect.width / containerRect.width) * 100);
-    const startHeightPercent = Math.max(1, (imgRect.height / containerRect.height) * 100);
+    const startWidthPercent = Math.max(1, (contentRect.width / containerRect.width) * 100);
+    const startHeightPercent = Math.max(1, (contentRect.height / containerRect.height) * 100);
 
     const onPointerMove = (moveEvent: PointerEvent) => {
       const deltaClientX = moveEvent.clientX - startX;
@@ -194,20 +214,18 @@ export function LivePreviewCanvas({
     const containerRect = containerRef.current.getBoundingClientRect();
 
     const layerEl = (e.currentTarget as HTMLElement).closest("[data-layer-id]") as HTMLElement;
-    const imgEl = layerEl?.querySelector("img");
-    const imgRect = imgEl ? imgEl.getBoundingClientRect() : containerRect;
+    const contentEl = layerEl?.querySelector("img, div[data-text-content]") || layerEl;
+    const contentRect = contentEl ? contentEl.getBoundingClientRect() : containerRect;
 
     const startX = e.clientX;
     const startPosX = layer.pos_x;
     const startScaleX = Math.max(0.01, layer.scale_x ?? 1.0);
-    const startWidthPercent = Math.max(1, (imgRect.width / containerRect.width) * 100);
+    const startWidthPercent = Math.max(1, (contentRect.width / containerRect.width) * 100);
 
     const onPointerMove = (moveEvent: PointerEvent) => {
       const deltaClientX = moveEvent.clientX - startX;
       const deltaPercentX = (deltaClientX / containerRect.width) * 100;
 
-      // When dragging RIGHT, moving right (+delta) expands width; center moves +actualDeltaW/2 so LEFT edge stays pinned
-      // When dragging LEFT, moving left (-delta) expands width; center moves -actualDeltaW/2 so RIGHT edge stays pinned
       const effectiveDelta = edge === "right" ? deltaPercentX : -deltaPercentX;
       const ratio = 1 + effectiveDelta / startWidthPercent;
       let newScaleX = startScaleX * ratio;
@@ -252,20 +270,18 @@ export function LivePreviewCanvas({
     const containerRect = containerRef.current.getBoundingClientRect();
 
     const layerEl = (e.currentTarget as HTMLElement).closest("[data-layer-id]") as HTMLElement;
-    const imgEl = layerEl?.querySelector("img");
-    const imgRect = imgEl ? imgEl.getBoundingClientRect() : containerRect;
+    const contentEl = layerEl?.querySelector("img, div[data-text-content]") || layerEl;
+    const contentRect = contentEl ? contentEl.getBoundingClientRect() : containerRect;
 
     const startY = e.clientY;
     const startPosY = layer.pos_y;
     const startScaleY = Math.max(0.01, layer.scale_y ?? 1.0);
-    const startHeightPercent = Math.max(1, (imgRect.height / containerRect.height) * 100);
+    const startHeightPercent = Math.max(1, (contentRect.height / containerRect.height) * 100);
 
     const onPointerMove = (moveEvent: PointerEvent) => {
       const deltaClientY = moveEvent.clientY - startY;
       const deltaPercentY = (deltaClientY / containerRect.height) * 100;
 
-      // When dragging BOTTOM, moving down (+delta) expands height; center moves +actualDeltaH/2 so TOP edge stays pinned
-      // When dragging TOP, moving up (-delta) expands height; center moves -actualDeltaH/2 so BOTTOM edge stays pinned
       const effectiveDelta = edge === "bottom" ? deltaPercentY : -deltaPercentY;
       const ratio = 1 + effectiveDelta / startHeightPercent;
       let newScaleY = startScaleY * ratio;
@@ -296,6 +312,68 @@ export function LivePreviewCanvas({
     window.addEventListener("pointerup", onPointerUp);
   };
 
+  // Drawing mode pointer handlers (1920x1080 stage coordinates)
+  const handleStagePointerDown = (e: React.PointerEvent) => {
+    if (!isDrawingModeActive) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const x = Math.round((e.clientX - rect.left) / stageScale);
+    const y = Math.round((e.clientY - rect.top) / stageScale);
+
+    const isEraser = activeDrawingTool === "eraser";
+
+    if (isEraser) {
+      onEraseDrawingAt?.(x, y, (strokeWidth || 8) * 1.5);
+    } else {
+      const newStroke: DrawingStroke = {
+        id: `stroke-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        tool: "pencil",
+        points: [{ x, y }],
+        color: strokeColor,
+        width: strokeWidth,
+        opacity: strokeOpacity,
+      };
+      setLiveStroke(newStroke);
+    }
+
+    const onDrawMove = (moveEvent: PointerEvent) => {
+      if (!stageRef.current) return;
+      const moveRect = stageRef.current.getBoundingClientRect();
+      const currentX = Math.round((moveEvent.clientX - moveRect.left) / stageScale);
+      const currentY = Math.round((moveEvent.clientY - moveRect.top) / stageScale);
+
+      if (isEraser) {
+        onEraseDrawingAt?.(currentX, currentY, (strokeWidth || 8) * 1.5);
+      } else {
+        setLiveStroke((prev) => {
+          if (!prev) return null;
+          return {
+            ...prev,
+            points: [...prev.points, { x: currentX, y: currentY }],
+          };
+        });
+      }
+    };
+
+    const onDrawUp = () => {
+      window.removeEventListener("pointermove", onDrawMove);
+      window.removeEventListener("pointerup", onDrawUp);
+
+      setLiveStroke((finalStroke) => {
+        if (finalStroke && finalStroke.points.length > 0 && onAddDrawingStroke) {
+          onAddDrawingStroke(finalStroke);
+        }
+        return null;
+      });
+    };
+
+    window.addEventListener("pointermove", onDrawMove);
+    window.addEventListener("pointerup", onDrawUp);
+  };
+
   const visibleLayersCount = layers.filter((l) => l.is_visible).length;
 
   return (
@@ -306,16 +384,23 @@ export function LivePreviewCanvas({
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
           <h2 className="text-sm font-bold text-white tracking-wide uppercase flex items-center space-x-2">
             <span>Lienzo OBS 1920x1080</span>
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30">
+            <span className="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30">
               Escala 1:1 con OBS
             </span>
           </h2>
         </div>
 
         <div className="flex items-center space-x-2">
+          {isDrawingModeActive && (
+            <span className="flex items-center space-x-1 text-xs font-bold text-pink-400 bg-pink-500/15 border border-pink-500/30 px-2.5 py-0.5 rounded-full animate-pulse">
+              <PenTool className="w-3.5 h-3.5" />
+              <span>Modo Dibujo Activo</span>
+            </span>
+          )}
+
           {state.audio_status === "playing" && (
-            <span className="flex items-center space-x-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full animate-pulse">
-              <Volume2 className="w-3 h-3" />
+            <span className="flex items-center space-x-1 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full animate-pulse">
+              <Volume2 className="w-3.5 h-3.5" />
               <span>Audio Activo</span>
             </span>
           )}
@@ -327,16 +412,20 @@ export function LivePreviewCanvas({
         </div>
       </div>
 
-      {/* 16:9 Outer Container (No wheel zoom) */}
+      {/* 16:9 Outer Container */}
       <div
         ref={containerRef}
         onClick={(e) => {
-          if (e.target === e.currentTarget) {
+          if (e.target === e.currentTarget && !isDrawingModeActive) {
             onSelectLayer(null);
           }
         }}
         className={`relative w-full aspect-[16/9] bg-slate-950 rounded-xl overflow-hidden shadow-2xl select-none ring-2 ring-indigo-500/40 border-2 border-indigo-400/30 ${
-          isInteracting ? "cursor-grabbing" : "cursor-crosshair"
+          isDrawingModeActive
+            ? "cursor-crosshair"
+            : isInteracting
+            ? "cursor-grabbing"
+            : "cursor-default"
         }`}
         style={{
           backgroundImage: `
@@ -351,9 +440,11 @@ export function LivePreviewCanvas({
       >
         {/* Exact 1920x1080 Virtual Stage scaled to fit the responsive preview box */}
         <div
+          ref={stageRef}
           id="virtual-1080p-stage"
+          onPointerDown={handleStagePointerDown}
           onClick={(e) => {
-            if (e.target === e.currentTarget) {
+            if (e.target === e.currentTarget && !isDrawingModeActive) {
               onSelectLayer(null);
             }
           }}
@@ -386,9 +477,9 @@ export function LivePreviewCanvas({
             <Crosshair className="w-10 h-10 opacity-30" />
           </div>
 
-          {/* Render All Layers at Exact 1920x1080 Dimensions */}
+          {/* Render All Layers (Images & Text Boxes) at Exact 1920x1080 Dimensions */}
           {layers.map((layer) => {
-            if (!layer.image_url) return null;
+            if (layer.type !== "text" && !layer.image_url) return null;
             const isSelected = selectedLayer?.id === layer.id;
             const sx = (layer.scale ?? 1.0) * (layer.scale_x ?? 1.0);
             const sy = (layer.scale ?? 1.0) * (layer.scale_y ?? 1.0);
@@ -401,12 +492,15 @@ export function LivePreviewCanvas({
                 data-layer-id={layer.id}
                 onPointerDown={(e) => handleLayerPointerDown(e, layer)}
                 onClick={(e) => {
+                  if (isDrawingModeActive) return;
                   e.stopPropagation();
                   onSelectLayer(layer.id);
                 }}
-                className={`absolute transform -translate-x-1/2 -translate-y-1/2 will-change-transform cursor-grab active:cursor-grabbing ${
-                  layer.is_visible ? "opacity-100" : "opacity-30 grayscale"
-                }`}
+                className={`absolute transform -translate-x-1/2 -translate-y-1/2 will-change-transform ${
+                  isDrawingModeActive
+                    ? "cursor-crosshair pointer-events-none"
+                    : "cursor-grab active:cursor-grabbing pointer-events-auto"
+                } ${layer.is_visible ? "opacity-100" : "opacity-30 grayscale"}`}
                 style={{
                   left: `${(layer.pos_x / 100) * 1920}px`,
                   top: `${(layer.pos_y / 100) * 1080}px`,
@@ -422,24 +516,58 @@ export function LivePreviewCanvas({
                       : "hover:ring-1 hover:ring-indigo-400/60"
                   }`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={layer.image_url}
-                    alt={layer.name || "Layer"}
-                    style={{
-                      opacity: layer.opacity,
-                      maxWidth: "1920px",
-                      maxHeight: "1080px",
-                      display: "block",
-                    }}
-                    className="select-none pointer-events-none drop-shadow-xl"
-                    draggable={false}
-                  />
+                  {/* TEXT LAYER RENDERING */}
+                  {layer.type === "text" ? (
+                    <div
+                      data-text-content="true"
+                      style={{
+                        opacity: layer.opacity,
+                        fontFamily: layer.font_family || "Impact, sans-serif",
+                        fontSize: `${layer.font_size || 48}px`,
+                        fontWeight: layer.is_bold ? "bold" : "normal",
+                        color: layer.text_color || "#FFFFFF",
+                        textShadow: layer.text_shadow_color
+                          ? `0 0 ${layer.text_shadow_blur || 4}px ${layer.text_shadow_color}, 0 2px ${layer.text_shadow_blur || 4}px ${layer.text_shadow_color}`
+                          : "none",
+                        lineHeight: layer.line_height ?? 1.2,
+                        textAlign: layer.text_align || "center",
+                        backgroundColor: layer.bg_color || "transparent",
+                        padding:
+                          layer.bg_color && layer.bg_color !== "transparent"
+                            ? "8px 16px"
+                            : "4px 8px",
+                        borderRadius: "8px",
+                        whiteSpace: "pre-wrap",
+                        wordBreak: "break-word",
+                        maxWidth: "1800px",
+                        minWidth: "60px",
+                        display: "inline-block",
+                      }}
+                      className="select-none pointer-events-none drop-shadow-xl"
+                    >
+                      {layer.text || "Texto"}
+                    </div>
+                  ) : (
+                    /* IMAGE LAYER RENDERING */
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={layer.image_url}
+                      alt={layer.name || "Layer"}
+                      style={{
+                        opacity: layer.opacity,
+                        maxWidth: "1920px",
+                        maxHeight: "1080px",
+                        display: "block",
+                      }}
+                      className="select-none pointer-events-none drop-shadow-xl"
+                      draggable={false}
+                    />
+                  )}
 
                   {/* Resizing Handles when Selected (8 tiradores: 4 esquinas + 4 bordes de alto y ancho) */}
-                  {isSelected && (
+                  {isSelected && !isDrawingModeActive && (
                     <>
-                      {/* Top-Left Corner (Uniform scale, pins bottom-right) */}
+                      {/* Top-Left Corner */}
                       <div
                         onPointerDown={(e) => handleResizeCorner(e, layer, "top-left")}
                         style={{
@@ -452,7 +580,7 @@ export function LivePreviewCanvas({
                         title="Escala proporcional"
                       />
 
-                      {/* Top-Right Corner (Uniform scale, pins bottom-left) */}
+                      {/* Top-Right Corner */}
                       <div
                         onPointerDown={(e) => handleResizeCorner(e, layer, "top-right")}
                         style={{
@@ -465,7 +593,7 @@ export function LivePreviewCanvas({
                         title="Escala proporcional"
                       />
 
-                      {/* Bottom-Left Corner (Uniform scale, pins top-right) */}
+                      {/* Bottom-Left Corner */}
                       <div
                         onPointerDown={(e) => handleResizeCorner(e, layer, "bottom-left")}
                         style={{
@@ -478,7 +606,7 @@ export function LivePreviewCanvas({
                         title="Escala proporcional"
                       />
 
-                      {/* Bottom-Right Corner (Uniform scale, pins top-left) */}
+                      {/* Bottom-Right Corner */}
                       <div
                         onPointerDown={(e) => handleResizeCorner(e, layer, "bottom-right")}
                         style={{
@@ -491,7 +619,7 @@ export function LivePreviewCanvas({
                         title="Escala proporcional"
                       />
 
-                      {/* Top Edge Handle (Height / Alto, pins bottom edge) */}
+                      {/* Top Edge Handle */}
                       <div
                         onPointerDown={(e) => handleResizeHeight(e, layer, "top")}
                         style={{
@@ -504,7 +632,7 @@ export function LivePreviewCanvas({
                         title="Tirador de Alto (estirar/achicar vertical)"
                       />
 
-                      {/* Bottom Edge Handle (Height / Alto, pins top edge) */}
+                      {/* Bottom Edge Handle */}
                       <div
                         onPointerDown={(e) => handleResizeHeight(e, layer, "bottom")}
                         style={{
@@ -517,7 +645,7 @@ export function LivePreviewCanvas({
                         title="Tirador de Alto (estirar/achicar vertical)"
                       />
 
-                      {/* Left Edge Handle (Width / Ancho, pins right edge) */}
+                      {/* Left Edge Handle */}
                       <div
                         onPointerDown={(e) => handleResizeWidth(e, layer, "left")}
                         style={{
@@ -530,7 +658,7 @@ export function LivePreviewCanvas({
                         title="Tirador de Ancho (estirar/achicar horizontal)"
                       />
 
-                      {/* Right Edge Handle (Width / Ancho, pins left edge) */}
+                      {/* Right Edge Handle */}
                       <div
                         onPointerDown={(e) => handleResizeWidth(e, layer, "right")}
                         style={{
@@ -549,13 +677,83 @@ export function LivePreviewCanvas({
             );
           })}
 
+          {/* SVG UNIFIED DRAWING LAYER (1920x1080 Stage) */}
+          {drawing && drawing.is_visible && (
+            <svg
+              className="absolute inset-0 w-[1920px] h-[1080px] pointer-events-none"
+              viewBox="0 0 1920 1080"
+              style={{ opacity: drawing.opacity, zIndex: 35 }}
+            >
+              {drawing.strokes?.map((stroke) => {
+                if (!stroke.points || stroke.points.length === 0) return null;
+                if (stroke.points.length === 1) {
+                  const p = stroke.points[0];
+                  return (
+                    <circle
+                      key={stroke.id}
+                      cx={p.x}
+                      cy={p.y}
+                      r={stroke.width / 2}
+                      fill={stroke.color}
+                      opacity={stroke.opacity}
+                    />
+                  );
+                }
+                const d = stroke.points.reduce(
+                  (acc, pt, i) => `${acc} ${i === 0 ? "M" : "L"} ${pt.x} ${pt.y}`,
+                  ""
+                );
+                return (
+                  <path
+                    key={stroke.id}
+                    d={d}
+                    fill="none"
+                    stroke={stroke.color}
+                    strokeWidth={stroke.width}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    opacity={stroke.opacity}
+                  />
+                );
+              })}
+
+              {/* Render active live stroke while drawing */}
+              {liveStroke && liveStroke.points.length > 0 && (
+                <>
+                  {liveStroke.points.length === 1 ? (
+                    <circle
+                      cx={liveStroke.points[0].x}
+                      cy={liveStroke.points[0].y}
+                      r={liveStroke.width / 2}
+                      fill={liveStroke.color}
+                      opacity={liveStroke.opacity}
+                    />
+                  ) : (
+                    <path
+                      d={liveStroke.points.reduce(
+                        (acc, pt, i) => `${acc} ${i === 0 ? "M" : "L"} ${pt.x} ${pt.y}`,
+                        ""
+                      )}
+                      fill="none"
+                      stroke={liveStroke.color}
+                      strokeWidth={liveStroke.width}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      opacity={liveStroke.opacity}
+                    />
+                  )}
+                </>
+              )}
+            </svg>
+          )}
+
           {/* Empty state inside 1920x1080 stage */}
-          {layers.length === 0 && (
+          {layers.length === 0 && (!drawing || drawing.strokes?.length === 0) && (
             <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 pointer-events-none p-4 text-center">
               <Maximize2 className="w-16 h-16 mb-4 opacity-30 text-indigo-400" />
               <p className="text-xl font-bold text-slate-300">Lienzo 1920x1080 Vacío</p>
               <p className="text-sm text-slate-500 mt-1">
-                Haz clic en una imagen en la galería izquierda para proyectarla en escala 1:1
+                Añade imágenes, cuadros de texto o dibuja con el lápiz para proyectar en escala 1:1
               </p>
             </div>
           )}
@@ -572,16 +770,27 @@ export function LivePreviewCanvas({
       </div>
 
       {/* Selected Layer Status & Action Bar */}
-      {selectedLayer && (
+      {selectedLayer && !isDrawingModeActive && (
         <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-800 text-xs">
           <div className="flex items-center space-x-2">
-            <span className="text-slate-400 font-medium">Capa seleccionada:</span>
-            <span className="font-semibold text-white px-2 py-0.5 rounded bg-slate-800 border border-slate-700">
-              {selectedLayer.name?.toLowerCase().includes("capa principal")
-                ? extractMediaName(selectedLayer.image_url, "Imagen")
-                : selectedLayer.name}
+            <span className="text-slate-400 font-medium text-xs">Capa seleccionada:</span>
+            <span className="font-semibold text-white px-2 py-0.5 rounded bg-slate-800 border border-slate-700 flex items-center space-x-1.5 text-xs">
+              {selectedLayer.type === "text" ? (
+                <>
+                  <Type className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>
+                    {selectedLayer.text ? selectedLayer.text.slice(0, 20) : selectedLayer.name}
+                  </span>
+                </>
+              ) : (
+                <span>
+                  {selectedLayer.name?.toLowerCase().includes("capa principal")
+                    ? extractMediaName(selectedLayer.image_url, "Imagen")
+                    : selectedLayer.name}
+                </span>
+              )}
             </span>
-            <span className="font-mono text-indigo-400 text-[11px]">
+            <span className="font-mono text-indigo-400 text-xs">
               X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • Ancho: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_x ?? 1.0)).toFixed(2)}x • Alto: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_y ?? 1.0)).toFixed(2)}x
             </span>
           </div>
