@@ -6,6 +6,7 @@ import {
   DEFAULT_OVERLAY_STATE,
   getLayersFromState,
   serializeLayersToState,
+  normalizeLayer,
 } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { PasswordGate } from "./PasswordGate";
@@ -23,6 +24,8 @@ export function ControlPanel({ room }: ControlPanelProps) {
   const [token, setToken] = useState<string | null>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [isConnected, setIsConnected] = useState(false);
+  const [moderatorsCount, setModeratorsCount] = useState<number>(1);
+  const [mediaVersion, setMediaVersion] = useState<number>(0);
 
   const [state, setState] = useState<OverlayState>({
     room_id: room,
@@ -36,6 +39,9 @@ export function ControlPanel({ room }: ControlPanelProps) {
 
   const channelRef = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const clientIdRef = useRef<string>(
+    `mod-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`
+  );
 
   // 1. Check Authentication on Mount
   useEffect(() => {
@@ -79,7 +85,19 @@ export function ControlPanel({ room }: ControlPanelProps) {
     }
   }, [room]);
 
-  // 3. Setup Realtime Channel
+  // Broadcast media library update helper
+  const handleBroadcastMediaUpdate = useCallback(() => {
+    setMediaVersion((v) => v + 1);
+    if (channelRef.current) {
+      channelRef.current.send({
+        type: "broadcast",
+        event: "MEDIA_UPDATE",
+        payload: { timestamp: Date.now() },
+      });
+    }
+  }, []);
+
+  // 3. Setup Realtime Channel (Synchronized across all active moderators & OBS)
   useEffect(() => {
     if (!token) return;
 
@@ -89,7 +107,12 @@ export function ControlPanel({ room }: ControlPanelProps) {
     const cleanRoom = room.trim().toLowerCase();
 
     const channel = supabase
-      .channel(`obs-overlay-${cleanRoom}`)
+      .channel(`obs-overlay-${cleanRoom}`, {
+        config: {
+          broadcast: { self: false },
+          presence: { key: clientIdRef.current },
+        },
+      })
       .on(
         "postgres_changes",
         {
@@ -107,6 +130,42 @@ export function ControlPanel({ room }: ControlPanelProps) {
           }
         }
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "media_library",
+          filter: `room_id=eq.${cleanRoom}`,
+        },
+        () => {
+          // Instantly sync media changes from other moderators
+          setMediaVersion((v) => v + 1);
+        }
+      )
+      .on("broadcast", { event: "LAYERS_UPDATE" }, ({ payload }) => {
+        // Synchronize layers when another moderator interacts with canvas
+        if (payload && Array.isArray(payload.layers)) {
+          const normalized = payload.layers.map((l: any, i: number) => normalizeLayer(l, i));
+          setLayers(normalized);
+        }
+      })
+      .on("broadcast", { event: "SOUND_TRIGGER" }, ({ payload }) => {
+        // Synchronize sound status when another moderator plays audio
+        if (payload) {
+          setState((prev) => ({
+            ...prev,
+            audio_url: payload.url,
+            audio_status: "playing",
+            audio_volume: payload.volume ?? prev.audio_volume,
+            audio_play_id: payload.timestamp ?? Date.now(),
+          }));
+        }
+      })
+      .on("broadcast", { event: "MEDIA_UPDATE" }, () => {
+        // Instantly reload media list when another moderator adds/removes media
+        setMediaVersion((v) => v + 1);
+      })
       .on("broadcast", { event: "PANIC_CLEAR" }, () => {
         setLayers((prev) => prev.map((l) => ({ ...l, is_visible: false })));
         setState((prev) => ({
@@ -121,8 +180,20 @@ export function ControlPanel({ room }: ControlPanelProps) {
           audio_status: "stopped",
         }));
       })
-      .subscribe((status) => {
-        setIsConnected(status === "SUBSCRIBED");
+      .on("presence", { event: "sync" }, () => {
+        const presenceState = channel.presenceState();
+        const count = Object.keys(presenceState).length;
+        setModeratorsCount(Math.max(1, count));
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          setIsConnected(true);
+          try {
+            await channel.track({ online_at: new Date().toISOString() });
+          } catch {
+            // Safe fallback
+          }
+        }
       });
 
     channelRef.current = channel;
@@ -395,6 +466,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
       <RoomHeader
         room={room}
         isConnected={isConnected}
+        moderatorsCount={moderatorsCount}
         onPanic={handlePanic}
       />
 
@@ -456,6 +528,8 @@ export function ControlPanel({ room }: ControlPanelProps) {
                 layers={layers}
                 selectedLayerId={selectedLayerId}
                 token={token}
+                mediaVersion={mediaVersion}
+                onMediaChanged={handleBroadcastMediaUpdate}
                 onSelectLayer={setSelectedLayerId}
                 onAddLayer={handleAddLayer}
                 onUpdateLayer={handleUpdateLayer}
@@ -471,6 +545,8 @@ export function ControlPanel({ room }: ControlPanelProps) {
                 room={room}
                 state={state}
                 token={token}
+                mediaVersion={mediaVersion}
+                onMediaChanged={handleBroadcastMediaUpdate}
                 onUpdate={handleUpdate}
                 onBroadcastChange={handleBroadcastChange}
                 onTriggerSound={handleTriggerSound}

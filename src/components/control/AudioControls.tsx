@@ -24,6 +24,8 @@ interface AudioControlsProps {
   room: string;
   state: OverlayState;
   token?: string;
+  mediaVersion?: number;
+  onMediaChanged?: () => void;
   onUpdate: (partial: Partial<OverlayState>) => void;
   onBroadcastChange: (partial: Partial<OverlayState>) => void;
   onTriggerSound: (sound: SoundTrigger) => void;
@@ -61,6 +63,8 @@ export function AudioControls({
   room,
   state,
   token,
+  mediaVersion,
+  onMediaChanged,
   onUpdate,
   onBroadcastChange,
   onTriggerSound,
@@ -90,7 +94,7 @@ export function AudioControls({
 
   useEffect(() => {
     loadSavedSounds();
-  }, [loadSavedSounds]);
+  }, [loadSavedSounds, mediaVersion]);
 
   // Trigger polyphonic sound (allows overlapping audio)
   const triggerPolyphonicSound = (url: string, name?: string) => {
@@ -160,6 +164,7 @@ export function AudioControls({
           loadSavedSounds();
         }
 
+        onMediaChanged?.();
         triggerPolyphonicSound(data.url, file.name);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Error al subir archivo";
@@ -231,6 +236,7 @@ export function AudioControls({
         const data = await res.json();
         if (data.success && data.item) {
           setSavedSounds((prev) => [data.item, ...prev].slice(0, MAX_AUDIO_LIMIT));
+          onMediaChanged?.();
         }
       } catch {
         // Safe catch
@@ -257,6 +263,7 @@ export function AudioControls({
 
       if (res.ok) {
         setSavedSounds((prev) => prev.filter((s) => s.id !== id));
+        onMediaChanged?.();
       }
     } catch {
       // Safe catch

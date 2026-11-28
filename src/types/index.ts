@@ -82,6 +82,6 @@ export interface AuthVerifyResponse {
 }
 
 export interface BroadcastUpdateEvent {
-  type: 'STATE_UPDATE' | 'PANIC_CLEAR' | 'SOUND_TRIGGER' | 'STOP_ALL_SOUNDS' | 'LAYERS_UPDATE';
+  type: 'STATE_UPDATE' | 'PANIC_CLEAR' | 'SOUND_TRIGGER' | 'STOP_ALL_SOUNDS' | 'LAYERS_UPDATE' | 'MEDIA_UPDATE';
   payload?: any;
 }

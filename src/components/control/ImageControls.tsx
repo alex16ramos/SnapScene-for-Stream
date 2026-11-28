@@ -30,6 +30,8 @@ interface ImageControlsProps {
   layers: OverlayLayer[];
   selectedLayerId: string | null;
   token?: string;
+  mediaVersion?: number;
+  onMediaChanged?: () => void;
   onSelectLayer: (layerId: string | null) => void;
   onAddLayer: (media: { name: string; url: string }) => void;
   onUpdateLayer: (layerId: string, partial: Partial<OverlayLayer>) => void;
@@ -56,6 +58,8 @@ export function ImageControls({
   layers,
   selectedLayerId,
   token,
+  mediaVersion,
+  onMediaChanged,
   onSelectLayer,
   onAddLayer,
   onUpdateLayer,
@@ -103,7 +107,7 @@ export function ImageControls({
 
   useEffect(() => {
     loadSavedImages();
-  }, [loadSavedImages]);
+  }, [loadSavedImages, mediaVersion]);
 
   // Upload local file
   const handleFileUpload = async (file: File) => {
@@ -148,6 +152,8 @@ export function ImageControls({
         loadSavedImages();
       }
 
+      onMediaChanged?.();
+
       // Add to active overlay layers
       onAddLayer({ name: file.name.replace(/\.[^/.]+$/, ""), url: data.url });
     } catch (err: unknown) {
@@ -190,6 +196,7 @@ export function ImageControls({
         const data = await res.json();
         if (data.success && data.item) {
           setSavedImages((prev) => [data.item, ...prev].slice(0, MAX_IMAGE_LIMIT));
+          onMediaChanged?.();
         }
       } catch {
         // Safe catch
@@ -216,6 +223,7 @@ export function ImageControls({
 
       if (res.ok) {
         setSavedImages((prev) => prev.filter((img) => img.id !== id));
+        onMediaChanged?.();
       }
     } catch {
       // Safe catch

@@ -10,15 +10,17 @@ import {
   HelpCircle,
   X,
   Volume2,
+  Users,
 } from "lucide-react";
 
 interface RoomHeaderProps {
   room: string;
   isConnected: boolean;
+  moderatorsCount?: number;
   onPanic: () => void;
 }
 
-export function RoomHeader({ room, isConnected, onPanic }: RoomHeaderProps) {
+export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: RoomHeaderProps) {
   const [copied, setCopied] = useState(false);
   const [showObsHelp, setShowObsHelp] = useState(false);
 
@@ -68,8 +70,30 @@ export function RoomHeader({ room, isConnected, onPanic }: RoomHeaderProps) {
                       isConnected ? "bg-emerald-400 animate-ping" : "bg-amber-400"
                     }`}
                   />
-                  {isConnected ? "Conectado" : "Conectando..."}
+                  {isConnected ? "Sincronizado" : "Conectando..."}
                 </span>
+
+                {isConnected && (
+                  <span
+                    className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-all ${
+                      moderatorsCount > 1
+                        ? "bg-indigo-500/15 text-indigo-300 border-indigo-500/30 animate-pulse-subtle"
+                        : "bg-slate-800/80 text-slate-400 border-slate-700/60"
+                    }`}
+                    title={
+                      moderatorsCount > 1
+                        ? `${moderatorsCount} personas interactuando en simultáneo en esta sala`
+                        : "1 persona conectada a esta sala"
+                    }
+                  >
+                    <Users className="w-3 h-3 text-indigo-400" />
+                    <span>
+                      {moderatorsCount > 1
+                        ? `${moderatorsCount} en vivo`
+                        : "1 moderador"}
+                    </span>
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-400 font-mono">
                 Sala: <span className="text-slate-200 font-semibold">{room}</span>
