@@ -7,7 +7,6 @@ import {
   Sliders,
   Music,
   ShieldCheck,
-  Zap,
   ArrowRight,
   Copy,
   Check,
@@ -95,8 +94,8 @@ export default function HomePage() {
         </h1>
 
         <p className="mt-4 text-base sm:text-lg text-slate-400 max-w-2xl mx-auto">
-          Sube imágenes, dispara GIFs animados, reproduce alertas y música de fondo
-          en tu transmisión con sincronización por WebSockets de Supabase y fondo 100% transparente.
+          Sube imágenes, dispara GIFs animados, reproduce alertas y efectos de sonido sincronizados
+          en tu transmisión con baja latencia y fondo 100% transparente.
         </p>
 
         {/* Room Launcher Card */}
@@ -204,10 +203,10 @@ export default function HomePage() {
               <Music className="w-5 h-5" />
             </div>
             <h3 className="text-sm font-bold text-white mb-1">
-              Efectos de Audio & Soundboard
+              Botonera Multisonido
             </h3>
             <p className="text-xs text-slate-400">
-              Dispara sonidos de alerta, memes y música con regulador de volumen y bucle ejecutado dentro de la fuente de OBS.
+              Dispara múltiples sonidos de alerta simultáneos con regulador de volumen ejecutado dentro de la fuente de OBS.
             </p>
           </div>
         </div>
@@ -216,7 +215,7 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500 relative z-10">
         <p>
-          SnapScene for Stream • Desarrollado con Next.js App Router, Tailwind CSS, Supabase Realtime y Storage.
+          SnapScene for Stream • Overlays y alertas multimedia en tiempo real para OBS Studio.
         </p>
       </footer>
     </div>

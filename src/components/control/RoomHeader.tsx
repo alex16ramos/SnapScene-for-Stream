@@ -42,7 +42,7 @@ export function RoomHeader({ room, isConnected, onPanic }: RoomHeaderProps) {
   return (
     <>
       <header className="bg-slate-900/80 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40 px-4 lg:px-8 py-3.5">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="max-w-[1700px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Logo & Room Title */}
           <div className="flex items-center space-x-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
@@ -68,7 +68,7 @@ export function RoomHeader({ room, isConnected, onPanic }: RoomHeaderProps) {
                       isConnected ? "bg-emerald-400 animate-ping" : "bg-amber-400"
                     }`}
                   />
-                  {isConnected ? "Realtime Activo" : "Conectando..."}
+                  {isConnected ? "Conectado" : "Conectando..."}
                 </span>
               </div>
               <p className="text-xs text-slate-400 font-mono">

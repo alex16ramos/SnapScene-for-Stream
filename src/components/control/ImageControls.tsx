@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   Upload,
   Link as LinkIcon,
@@ -12,65 +12,115 @@ import {
   EyeOff,
   Image as ImageIcon,
   Check,
+  Trash2,
+  FolderOpen,
+  AlertCircle,
+  Plus,
+  Layers,
+  ExternalLink,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
-import { OverlayState } from "@/types";
+import { OverlayState, OverlayLayer, MediaItem } from "@/types";
+import { parseGiphyUrl, extractMediaName } from "@/lib/utils";
 
 interface ImageControlsProps {
   room: string;
   state: OverlayState;
+  layers: OverlayLayer[];
+  selectedLayerId: string | null;
   token?: string;
-  onUpdate: (partial: Partial<OverlayState>) => void;
+  onSelectLayer: (layerId: string | null) => void;
+  onAddLayer: (media: { name: string; url: string }) => void;
+  onUpdateLayer: (layerId: string, partial: Partial<OverlayLayer>) => void;
+  onRemoveLayer: (layerId: string) => void;
+  onReorderLayers?: (newLayers: OverlayLayer[]) => void;
   onBroadcastChange: (partial: Partial<OverlayState>) => void;
 }
 
-const PRESET_GIFS = [
-  {
-    name: "Pop Cat",
-    url: "https://media.tenor.com/images/3f8217bb7dcfe47e1ccfef252f442f49/tenor.gif",
-  },
-  {
-    name: "GG Party",
-    url: "https://media.giphy.com/media/artj92V8o75VPL7AeQ/giphy.gif",
-  },
-  {
-    name: "Confetti",
-    url: "https://media.giphy.com/media/mFYTaY7GbloKNY5YDq/giphy.gif",
-  },
-  {
-    name: "Kermit Typing",
-    url: "https://media.giphy.com/media/9u1J84ZtCSlGnLaeKP/giphy.gif",
-  },
-  {
-    name: "Nice Alert",
-    url: "https://media.giphy.com/media/NEvPzZ8bd1V4Y/giphy.gif",
-  },
-];
+const MAX_IMAGE_LIMIT = 10;
+const MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB
 
 const TIMER_OPTIONS = [
-  { label: "Manual (Fijo)", value: 0 },
-  { label: "5 seg", value: 5 },
-  { label: "10 seg", value: 10 },
-  { label: "15 seg", value: 15 },
-  { label: "30 seg", value: 30 },
-  { label: "60 seg", value: 60 },
+  { label: "Fijo", value: 0 },
+  { label: "5s", value: 5 },
+  { label: "10s", value: 10 },
+  { label: "15s", value: 15 },
+  { label: "30s", value: 30 },
+  { label: "60s", value: 60 },
 ];
 
 export function ImageControls({
   room,
   state,
+  layers,
+  selectedLayerId,
   token,
-  onUpdate,
+  onSelectLayer,
+  onAddLayer,
+  onUpdateLayer,
+  onRemoveLayer,
+  onReorderLayers,
   onBroadcastChange,
 }: ImageControlsProps) {
+  const [savedImages, setSavedImages] = useState<MediaItem[]>([]);
   const [urlInput, setUrlInput] = useState("");
+  const [nameInput, setNameInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Selected layer
+  const activeLayer = layers.find((l) => l.id === selectedLayerId) || null;
+
+  // Reorder layers up or down
+  const handleMoveLayer = (idx: number, direction: "up" | "down", e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!onReorderLayers) return;
+    const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= layers.length) return;
+    const newLayers = [...layers];
+    const [moved] = newLayers.splice(idx, 1);
+    newLayers.splice(targetIdx, 0, moved);
+    onReorderLayers(newLayers);
+  };
+
+  // Load saved images from API
+  const loadSavedImages = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/media?room=${room}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.images)) {
+          setSavedImages(data.images);
+        }
+      }
+    } catch {
+      // Fallback
+    }
+  }, [room]);
+
+  useEffect(() => {
+    loadSavedImages();
+  }, [loadSavedImages]);
+
+  // Upload local file
   const handleFileUpload = async (file: File) => {
+    setErrorMsg(null);
+
+    if (savedImages.length >= MAX_IMAGE_LIMIT) {
+      setErrorMsg(`Límite alcanzado: Máximo ${MAX_IMAGE_LIMIT} imágenes guardadas.`);
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      const sizeMB = (file.size / 1024 / 1024).toFixed(1);
+      setErrorMsg(`El archivo pesa ${sizeMB} MB. El máximo es de 8 MB.`);
+      return;
+    }
+
     setIsUploading(true);
-    setUploadError(null);
 
     try {
       const formData = new FormData();
@@ -79,9 +129,7 @@ export function ImageControls({
       formData.append("file", file);
 
       const headers: Record<string, string> = {};
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-      }
+      if (token) headers["Authorization"] = `Bearer ${token}`;
 
       const res = await fetch("/api/upload", {
         method: "POST",
@@ -94,361 +142,534 @@ export function ImageControls({
         throw new Error(data.message || "Error al subir imagen");
       }
 
-      onUpdate({
-        image_url: data.url,
-        is_visible: true,
-        last_shown_at: new Date().toISOString(),
-      });
+      if (data.item) {
+        setSavedImages((prev) => [data.item, ...prev].slice(0, MAX_IMAGE_LIMIT));
+      } else {
+        loadSavedImages();
+      }
+
+      // Add to active overlay layers
+      onAddLayer({ name: file.name.replace(/\.[^/.]+$/, ""), url: data.url });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error al subir archivo";
-      setUploadError(msg);
+      setErrorMsg(msg);
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleUrlSubmit = (e: React.FormEvent) => {
+  // Add external URL (with automatic GIPHY & image normalization)
+  const handleUrlSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!urlInput.trim()) return;
+    setErrorMsg(null);
 
-    onUpdate({
-      image_url: urlInput.trim(),
-      is_visible: true,
-      last_shown_at: new Date().toISOString(),
-    });
+    const rawUrl = urlInput.trim();
+    const targetUrl = parseGiphyUrl(rawUrl);
+    const targetName =
+      nameInput.trim() || extractMediaName(rawUrl, `Imagen ${savedImages.length + 1}`);
+
+    onAddLayer({ name: targetName, url: targetUrl });
+
+    if (savedImages.length < MAX_IMAGE_LIMIT) {
+      try {
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+
+        const res = await fetch("/api/media", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            room,
+            name: targetName,
+            url: targetUrl,
+            mediaType: "image",
+          }),
+        });
+
+        const data = await res.json();
+        if (data.success && data.item) {
+          setSavedImages((prev) => [data.item, ...prev].slice(0, MAX_IMAGE_LIMIT));
+        }
+      } catch {
+        // Safe catch
+      }
+    }
+
     setUrlInput("");
+    setNameInput("");
   };
 
-  const resetTransforms = () => {
-    onUpdate({
+  // Delete saved image
+  const handleDeleteSavedImage = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setErrorMsg(null);
+
+    try {
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(`/api/media?id=${id}&room=${room}`, {
+        method: "DELETE",
+        headers,
+      });
+
+      if (res.ok) {
+        setSavedImages((prev) => prev.filter((img) => img.id !== id));
+      }
+    } catch {
+      // Safe catch
+    }
+  };
+
+  // Reset selected layer transforms
+  const resetLayerTransforms = () => {
+    if (!activeLayer) return;
+    onUpdateLayer(activeLayer.id, {
       opacity: 1.0,
       scale: 1.0,
+      scale_x: 1.0,
+      scale_y: 1.0,
       pos_x: 50.0,
       pos_y: 50.0,
     });
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-6">
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-        <div className="flex items-center space-x-2.5">
-          <div className="p-2 bg-indigo-500/10 rounded-xl text-indigo-400 border border-indigo-500/20">
-            <ImageIcon className="w-5 h-5" />
+      <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
+        <div className="flex items-center space-x-2">
+          <div className="p-1.5 bg-indigo-500/10 rounded-lg text-indigo-400 border border-indigo-500/20">
+            <ImageIcon className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white tracking-wide">
-              Imágenes & GIFs Animados
+            <h3 className="text-xs font-bold text-white tracking-wide">
+              Imágenes & Capas Simultáneas
             </h3>
-            <p className="text-xs text-slate-400">
-              Subida directa a Supabase Storage o enlaces externos
+            <p className="text-[11px] text-slate-400">
+              {layers.filter((l) => l.is_visible).length} activa(s) en OBS
             </p>
           </div>
         </div>
 
-        {/* Big Show/Hide in OBS button */}
-        <button
-          onClick={() => {
-            const nextVisibility = !state.is_visible;
-            onUpdate({
-              is_visible: nextVisibility,
-              last_shown_at: nextVisibility ? new Date().toISOString() : state.last_shown_at,
-            });
-          }}
-          disabled={!state.image_url}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md ${
-            state.is_visible
-              ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30 ring-2 ring-emerald-500/50"
-              : "bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
-          } disabled:opacity-40 disabled:pointer-events-none`}
-        >
-          {state.is_visible ? (
-            <>
-              <Eye className="w-4 h-4 animate-pulse" />
-              <span>MOSTRANDO EN OBS</span>
-            </>
-          ) : (
-            <>
-              <EyeOff className="w-4 h-4 text-slate-400" />
-              <span>MOSTRAR EN DIRECTO</span>
-            </>
-          )}
-        </button>
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-mono">
+          {savedImages.length}/{MAX_IMAGE_LIMIT}
+        </span>
       </div>
 
-      {/* Drag & Drop Upload Zone */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDraggingFile(true);
-        }}
-        onDragLeave={() => setIsDraggingFile(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setIsDraggingFile(false);
-          const file = e.dataTransfer.files?.[0];
-          if (file) handleFileUpload(file);
-        }}
-        onClick={() => fileInputRef.current?.click()}
-        className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all ${
-          isDraggingFile
-            ? "border-indigo-500 bg-indigo-500/10"
-            : "border-slate-800 hover:border-slate-700 bg-slate-950/50 hover:bg-slate-950"
-        }`}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleFileUpload(file);
-          }}
-        />
-
-        <div className="flex flex-col items-center justify-center space-y-2">
-          <div className="w-10 h-10 rounded-full bg-slate-800/80 flex items-center justify-center text-slate-300">
-            {isUploading ? (
-              <div className="w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <Upload className="w-5 h-5 text-indigo-400" />
-            )}
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-slate-200">
-              {isUploading
-                ? "Subiendo archivo a Supabase Storage..."
-                : "Haz clic o arrastra una imagen o GIF"}
-            </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              PNG, JPG, WEBP, GIF animado (hasta 50 MB)
-            </p>
-          </div>
+      {errorMsg && (
+        <div className="flex items-center space-x-1.5 text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/25 p-2 rounded-lg">
+          <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+          <span>{errorMsg}</span>
         </div>
-      </div>
-
-      {uploadError && (
-        <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-lg">
-          {uploadError}
-        </p>
       )}
 
-      {/* External URL Input */}
-      <form onSubmit={handleUrlSubmit} className="flex gap-2">
-        <div className="relative flex-1">
-          <input
-            type="url"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="O pega una URL directa de imagen / GIF..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 pr-9"
-          />
-          <LinkIcon className="absolute right-3 top-3 w-4 h-4 text-slate-500 pointer-events-none" />
-        </div>
-        <button
-          type="submit"
-          disabled={!urlInput.trim()}
-          className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-xl text-xs font-semibold transition-colors"
-        >
-          Cargar
-        </button>
-      </form>
-
-      {/* Preset GIFs for fast testing */}
-      <div>
-        <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-400 mb-2">
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span>Presets Rápidos para Pruebas:</span>
-        </div>
-        <div className="flex items-center space-x-2 overflow-x-auto pb-1">
-          {PRESET_GIFS.map((preset) => (
-            <button
-              key={preset.name}
-              onClick={() => {
-                onUpdate({
-                  image_url: preset.url,
-                  is_visible: true,
-                  last_shown_at: new Date().toISOString(),
-                });
-              }}
-              className="flex items-center space-x-1.5 px-2.5 py-1.5 bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 rounded-lg text-slate-300 hover:text-white text-xs transition-colors flex-shrink-0"
-            >
-              <span>{preset.name}</span>
-              {state.image_url === preset.url && (
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Auto-Hide Duration Selector */}
-      <div className="p-3.5 bg-slate-950/60 rounded-xl border border-slate-800/80">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-300">
-            <Clock className="w-4 h-4 text-indigo-400" />
-            <span>Temporizador de Auto-Ocultado</span>
+      {/* Active Layers List on Overlay */}
+      {layers.length > 0 && (
+        <div className="p-2.5 bg-slate-950/70 rounded-xl border border-slate-800 space-y-2">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+            <span className="flex items-center space-x-1 text-indigo-300">
+              <Layers className="w-3 h-3" />
+              <span>Capas en Pantalla ({layers.length})</span>
+            </span>
+            <span className="text-[10px] text-slate-500 font-mono">Arriba = Al frente</span>
           </div>
-          <span className="text-[11px] text-slate-400">
-            {state.auto_hide_seconds === 0
-              ? "Permanente hasta ocultar"
-              : `Se oculta a los ${state.auto_hide_seconds}s`}
-          </span>
+
+          <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
+            {layers.map((layer, idx) => {
+              const isSelected = activeLayer?.id === layer.id;
+              const cleanName =
+                !layer.name || layer.name.toLowerCase().includes("capa principal")
+                  ? extractMediaName(layer.image_url, `Imagen ${idx + 1}`)
+                  : layer.name;
+
+              return (
+                <div
+                  key={layer.id}
+                  onClick={() => onSelectLayer(layer.id)}
+                  className={`flex items-center justify-between px-2 py-1.5 rounded-lg text-xs cursor-pointer transition-all border ${
+                    isSelected
+                      ? "bg-indigo-600/20 border-indigo-500/50 text-white font-medium"
+                      : "bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700"
+                  }`}
+                >
+                  <div className="flex items-center space-x-2 truncate">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={layer.image_url}
+                      alt={cleanName}
+                      className="w-5 h-5 object-contain rounded bg-slate-950 flex-shrink-0"
+                    />
+                    <span className="truncate text-[11px]">{cleanName}</span>
+                  </div>
+
+                  <div className="flex items-center space-x-0.5 flex-shrink-0">
+                    {/* Move Up in Stack (bring to front) */}
+                    <button
+                      disabled={idx === 0}
+                      onClick={(e) => handleMoveLayer(idx, "up", e)}
+                      className={`p-1 rounded transition-colors ${
+                        idx === 0
+                          ? "opacity-20 cursor-not-allowed text-slate-600"
+                          : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
+                      }`}
+                      title="Subir capa (superponer al frente)"
+                    >
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    </button>
+
+                    {/* Move Down in Stack (send to back) */}
+                    <button
+                      disabled={idx === layers.length - 1}
+                      onClick={(e) => handleMoveLayer(idx, "down", e)}
+                      className={`p-1 rounded transition-colors ${
+                        idx === layers.length - 1
+                          ? "opacity-20 cursor-not-allowed text-slate-600"
+                          : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
+                      }`}
+                      title="Bajar capa (enviar al fondo)"
+                    >
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onUpdateLayer(layer.id, { is_visible: !layer.is_visible });
+                      }}
+                      className={`p-1 rounded transition-colors ${
+                        layer.is_visible
+                          ? "text-emerald-400 hover:bg-emerald-500/20"
+                          : "text-slate-500 hover:text-slate-300"
+                      }`}
+                      title={layer.is_visible ? "Ocultar" : "Mostrar"}
+                    >
+                      {layer.is_visible ? (
+                        <Eye className="w-3.5 h-3.5" />
+                      ) : (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveLayer(layer.id);
+                      }}
+                      className="p-1 text-slate-500 hover:text-rose-400 rounded hover:bg-rose-500/10 transition-colors"
+                      title="Quitar de pantalla"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-          {TIMER_OPTIONS.map((opt) => (
+      )}
+
+      {/* Selected Layer Opacity & Scale Sliders */}
+      {activeLayer ? (
+        <div className="space-y-3 p-3 bg-slate-950/80 rounded-xl border border-indigo-500/30">
+          <div className="flex items-center justify-between pb-1.5 border-b border-slate-800 text-xs">
+            <div className="flex items-center space-x-1.5 font-bold text-white">
+              <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="truncate max-w-[140px]">
+                {activeLayer.name?.toLowerCase().includes("capa principal")
+                  ? extractMediaName(activeLayer.image_url, "Imagen")
+                  : activeLayer.name}
+              </span>
+            </div>
             <button
-              key={opt.value}
-              onClick={() => onUpdate({ auto_hide_seconds: opt.value })}
-              className={`py-1.5 px-2 text-xs font-medium rounded-lg border transition-all text-center ${
-                state.auto_hide_seconds === opt.value
-                  ? "bg-indigo-600 text-white border-indigo-500 shadow-sm"
-                  : "bg-slate-900 text-slate-400 border-slate-800 hover:bg-slate-800 hover:text-slate-200"
-              }`}
+              onClick={resetLayerTransforms}
+              className="text-[10px] text-slate-400 hover:text-slate-200 flex items-center space-x-0.5"
             >
-              {opt.label}
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset</span>
             </button>
-          ))}
+          </div>
+
+          {/* Opacity Slider (Requested by user) */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px] font-medium">
+              <span className="text-slate-300">Opacidad</span>
+              <span className="font-mono text-indigo-400 font-semibold">
+                {Math.round((activeLayer.opacity ?? 1.0) * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value={activeLayer.opacity ?? 1.0}
+              onChange={(e) => {
+                const val = parseFloat(e.target.value);
+                onUpdateLayer(activeLayer.id, { opacity: isNaN(val) ? 1.0 : val });
+              }}
+              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+            />
+          </div>
+
+          {/* Width / Ancho Slider */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px] font-medium">
+              <span className="text-slate-300">Ancho (Horizontal)</span>
+              <span className="font-mono text-indigo-400 font-semibold">
+                {((activeLayer.scale_x ?? 1.0) * (activeLayer.scale ?? 1.0)).toFixed(2)}x
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0.1"
+              max="4"
+              step="0.05"
+              value={activeLayer.scale_x ?? 1.0}
+              onChange={(e) => {
+                const val = parseFloat(e.target.value);
+                onUpdateLayer(activeLayer.id, { scale_x: isNaN(val) ? 1.0 : val });
+              }}
+              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+            />
+          </div>
+
+          {/* Height / Alto Slider */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px] font-medium">
+              <span className="text-slate-300">Alto (Vertical)</span>
+              <span className="font-mono text-indigo-400 font-semibold">
+                {((activeLayer.scale_y ?? 1.0) * (activeLayer.scale ?? 1.0)).toFixed(2)}x
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0.1"
+              max="4"
+              step="0.05"
+              value={activeLayer.scale_y ?? 1.0}
+              onChange={(e) => {
+                const val = parseFloat(e.target.value);
+                onUpdateLayer(activeLayer.id, { scale_y: isNaN(val) ? 1.0 : val });
+              }}
+              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+            />
+          </div>
+
+          {/* Proportional Scale Slider */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px] font-medium">
+              <span className="text-slate-300">Escala General</span>
+              <span className="font-mono text-indigo-400 font-semibold">
+                {(activeLayer.scale ?? 1.0).toFixed(2)}x
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0.1"
+              max="4"
+              step="0.05"
+              value={activeLayer.scale ?? 1.0}
+              onChange={(e) => {
+                const val = parseFloat(e.target.value);
+                onUpdateLayer(activeLayer.id, { scale: isNaN(val) ? 1.0 : val });
+              }}
+              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+            />
+          </div>
+
+          {/* Auto-Hide Duration Buttons */}
+          <div className="pt-1.5 border-t border-slate-800/60">
+            <div className="flex items-center justify-between mb-1.5 text-[11px] text-slate-400">
+              <span className="flex items-center space-x-1">
+                <Clock className="w-3 h-3 text-indigo-400" />
+                <span>Auto-Ocultar:</span>
+              </span>
+              <span className="font-mono text-indigo-400">
+                {activeLayer.auto_hide_seconds ? `${activeLayer.auto_hide_seconds}s` : "Fijo"}
+              </span>
+            </div>
+            <div className="grid grid-cols-6 gap-1">
+              {TIMER_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  onClick={() => onUpdateLayer(activeLayer.id, { auto_hide_seconds: opt.value })}
+                  className={`py-1 text-[10px] font-medium rounded border transition-colors ${
+                    (activeLayer.auto_hide_seconds || 0) === opt.value
+                      ? "bg-indigo-600 text-white border-indigo-500"
+                      : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
+      ) : (
+        <div className="p-3 bg-slate-950/40 rounded-xl border border-dashed border-slate-800 text-center">
+          <p className="text-[11px] text-slate-500">
+            Ninguna capa seleccionada. Haz clic en una imagen para activarla y editar su opacidad/tamaño.
+          </p>
+        </div>
+      )}
+
+      {/* Saved Gallery (10 items max) */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+          <div className="flex items-center space-x-1.5">
+            <FolderOpen className="w-3.5 h-3.5 text-indigo-400" />
+            <span>Galería Guardada ({savedImages.length}/{MAX_IMAGE_LIMIT})</span>
+          </div>
+          <span className="text-[10px] text-slate-500">+ para activar</span>
+        </div>
+
+        {savedImages.length > 0 ? (
+          <div className="grid grid-cols-5 gap-1.5">
+            {savedImages.map((img) => {
+              const isAlreadyActive = layers.some(
+                (l) => l.image_url === img.url && l.is_visible
+              );
+
+              return (
+                <div
+                  key={img.id}
+                  onClick={() => onAddLayer({ name: img.name, url: img.url })}
+                  className={`group relative rounded-lg border p-1 cursor-pointer transition-all flex flex-col items-center bg-slate-950/70 hover:bg-slate-900 ${
+                    isAlreadyActive
+                      ? "border-emerald-500 ring-1 ring-emerald-500/40"
+                      : "border-slate-800 hover:border-slate-700"
+                  }`}
+                  title={`${img.name} (Clic para añadir a pantalla)`}
+                >
+                  <div className="w-full h-11 bg-slate-900 rounded overflow-hidden flex items-center justify-center relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={img.url}
+                      alt={img.name}
+                      className="w-full h-full object-contain"
+                    />
+                    {isAlreadyActive ? (
+                      <div className="absolute top-0.5 left-0.5 bg-emerald-500 text-white rounded-full p-0.5 shadow">
+                        <Check className="w-2.5 h-2.5" />
+                      </div>
+                    ) : (
+                      <div className="absolute inset-0 bg-indigo-600/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                        <Plus className="w-3 h-3 text-white" />
+                      </div>
+                    )}
+                    {/* Delete button from library */}
+                    <button
+                      onClick={(e) => handleDeleteSavedImage(img.id, e)}
+                      className="absolute top-0.5 right-0.5 p-0.5 bg-slate-950/85 hover:bg-rose-600 text-slate-400 hover:text-white rounded transition-all opacity-0 group-hover:opacity-100 shadow z-20"
+                      title="Eliminar de la galería"
+                    >
+                      <Trash2 className="w-2.5 h-2.5" />
+                    </button>
+                  </div>
+                  <span className="text-[9px] font-medium text-slate-300 truncate w-full text-center mt-1">
+                    {img.name}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-[11px] text-slate-500 text-center py-2">
+            No tienes imágenes guardadas. Arrastra archivos abajo.
+          </p>
+        )}
       </div>
 
-      {/* Real-Time Sliders: Opacity, Scale, Position X, Position Y */}
-      <div className="space-y-4 pt-2 border-t border-slate-800">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2 text-xs font-bold text-slate-300 uppercase tracking-wider">
-            <Sliders className="w-4 h-4 text-indigo-400" />
-            <span>Transformaciones en Tiempo Real</span>
+      {/* Upload Zone & Link Input */}
+      <div className="space-y-2 pt-1 border-t border-slate-800">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDraggingFile(true);
+          }}
+          onDragLeave={() => setIsDraggingFile(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDraggingFile(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) handleFileUpload(file);
+          }}
+          onClick={() => {
+            if (savedImages.length >= MAX_IMAGE_LIMIT) {
+              setErrorMsg(`Límite alcanzado: Máximo ${MAX_IMAGE_LIMIT} imágenes.`);
+              return;
+            }
+            fileInputRef.current?.click();
+          }}
+          className={`border border-dashed rounded-xl py-3 px-2 text-center cursor-pointer transition-all ${
+            isDraggingFile
+              ? "border-indigo-500 bg-indigo-500/10"
+              : "border-slate-800 hover:border-slate-700 bg-slate-950/40"
+          } ${savedImages.length >= MAX_IMAGE_LIMIT ? "opacity-40 cursor-not-allowed" : ""}`}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            className="hidden"
+            disabled={savedImages.length >= MAX_IMAGE_LIMIT}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleFileUpload(file);
+            }}
+          />
+
+          <div className="flex items-center justify-center space-x-2">
+            <Upload className="w-4 h-4 text-indigo-400" />
+            <span className="text-xs font-semibold text-slate-300">
+              {isUploading ? "Subiendo..." : "Subir Imagen o GIF (máx. 8 MB)"}
+            </span>
+          </div>
+        </div>
+
+        {/* GIPHY Recommendation Banner */}
+        <div className="flex items-center justify-between p-2 bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-slate-900 border border-purple-500/30 rounded-xl text-xs">
+          <div className="flex items-center space-x-2 truncate">
+            <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-purple-500 text-white shadow-sm tracking-wider">
+              GIPHY
+            </span>
+            <span className="text-[11px] text-slate-300 truncate">
+              Copia y pega cualquier GIF de GIPHY
+            </span>
+          </div>
+          <a
+            href="https://giphy.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center space-x-1 text-[10px] font-bold text-purple-300 hover:text-white px-2 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/40 transition-colors flex-shrink-0"
+          >
+            <span>Buscar GIFs</span>
+            <ExternalLink className="w-2.5 h-2.5" />
+          </a>
+        </div>
+
+        {/* External URL Input */}
+        <form onSubmit={handleUrlSubmit} className="flex gap-1.5">
+          <div className="relative flex-1">
+            <input
+              type="url"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="URL de imagen / GIF..."
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 pr-7"
+            />
+            <LinkIcon className="absolute right-2 top-2 w-3.5 h-3.5 text-slate-500" />
           </div>
           <button
-            onClick={resetTransforms}
-            className="flex items-center space-x-1 text-[11px] text-slate-400 hover:text-slate-200 p-1 rounded hover:bg-slate-800 transition-colors"
-            title="Restablecer posición, escala y opacidad"
+            type="submit"
+            disabled={!urlInput.trim()}
+            className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-lg text-xs font-semibold"
           >
-            <RotateCcw className="w-3 h-3" />
-            <span>Restablecer</span>
+            Añadir
           </button>
-        </div>
-
-        {/* Opacity Slider */}
-        <div className="space-y-1.5">
-          <div className="flex justify-between text-xs font-medium">
-            <span className="text-slate-300">Opacidad</span>
-            <span className="font-mono text-indigo-400 font-semibold">
-              {Math.round(state.opacity * 100)}%
-            </span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={state.opacity}
-            onChange={(e) => {
-              const val = parseFloat(e.target.value);
-              onBroadcastChange({ opacity: val });
-            }}
-            onMouseUp={(e) => {
-              const val = parseFloat((e.target as HTMLInputElement).value);
-              onUpdate({ opacity: val });
-            }}
-            onTouchEnd={(e) => {
-              const val = parseFloat((e.target as HTMLInputElement).value);
-              onUpdate({ opacity: val });
-            }}
-            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-          />
-        </div>
-
-        {/* Scale Slider */}
-        <div className="space-y-1.5">
-          <div className="flex justify-between text-xs font-medium">
-            <span className="text-slate-300">Escala / Tamaño</span>
-            <span className="font-mono text-indigo-400 font-semibold">
-              {state.scale.toFixed(2)}x
-            </span>
-          </div>
-          <input
-            type="range"
-            min="0.1"
-            max="3"
-            step="0.05"
-            value={state.scale}
-            onChange={(e) => {
-              const val = parseFloat(e.target.value);
-              onBroadcastChange({ scale: val });
-            }}
-            onMouseUp={(e) => {
-              const val = parseFloat((e.target as HTMLInputElement).value);
-              onUpdate({ scale: val });
-            }}
-            onTouchEnd={(e) => {
-              const val = parseFloat((e.target as HTMLInputElement).value);
-              onUpdate({ scale: val });
-            }}
-            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-          />
-        </div>
-
-        {/* Position X Slider */}
-        <div className="space-y-1.5">
-          <div className="flex justify-between text-xs font-medium">
-            <span className="text-slate-300">Posición Horizontal (X)</span>
-            <span className="font-mono text-indigo-400 font-semibold">
-              {state.pos_x.toFixed(1)}%
-            </span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="0.5"
-            value={state.pos_x}
-            onChange={(e) => {
-              const val = parseFloat(e.target.value);
-              onBroadcastChange({ pos_x: val });
-            }}
-            onMouseUp={(e) => {
-              const val = parseFloat((e.target as HTMLInputElement).value);
-              onUpdate({ pos_x: val });
-            }}
-            onTouchEnd={(e) => {
-              const val = parseFloat((e.target as HTMLInputElement).value);
-              onUpdate({ pos_x: val });
-            }}
-            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-          />
-        </div>
-
-        {/* Position Y Slider */}
-        <div className="space-y-1.5">
-          <div className="flex justify-between text-xs font-medium">
-            <span className="text-slate-300">Posición Vertical (Y)</span>
-            <span className="font-mono text-indigo-400 font-semibold">
-              {state.pos_y.toFixed(1)}%
-            </span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="0.5"
-            value={state.pos_y}
-            onChange={(e) => {
-              const val = parseFloat(e.target.value);
-              onBroadcastChange({ pos_y: val });
-            }}
-            onMouseUp={(e) => {
-              const val = parseFloat((e.target as HTMLInputElement).value);
-              onUpdate({ pos_y: val });
-            }}
-            onTouchEnd={(e) => {
-              const val = parseFloat((e.target as HTMLInputElement).value);
-              onUpdate({ pos_y: val });
-            }}
-            className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-          />
-        </div>
+        </form>
       </div>
     </div>
   );

@@ -95,13 +95,17 @@ export async function POST(
     const body = await req.json();
     const supabase = createAdminClient();
 
+    // Separate virtual/nested fields like 'layers' that are not database columns in overlay_states
+    // (layers is already serialized into image_url text column by serializeLayersToState)
+    const { layers: _ignoredLayers, ...cleanDbPayload } = body;
+
     // Update overlay state
     const { data: updated, error } = await supabase
       .from("overlay_states")
       .upsert(
         {
           room_id: room,
-          ...body,
+          ...cleanDbPayload,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "room_id" }

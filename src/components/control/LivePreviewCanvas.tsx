@@ -1,239 +1,632 @@
 "use client";
 
-import React, { useRef, useState, useCallback, useEffect } from "react";
-import { Move, Eye, EyeOff, Maximize2, Crosshair, Volume2 } from "lucide-react";
-import { OverlayState } from "@/types";
+import React, { useRef, useState, useEffect } from "react";
+import {
+  Move,
+  Eye,
+  EyeOff,
+  Crosshair,
+  Volume2,
+  Layers,
+  Maximize2,
+  Trash2,
+} from "lucide-react";
+import { OverlayState, OverlayLayer } from "@/types";
+import { extractMediaName } from "@/lib/utils";
 
 interface LivePreviewCanvasProps {
   state: OverlayState;
-  onPositionChange: (posX: number, posY: number) => void;
+  layers: OverlayLayer[];
+  selectedLayerId: string | null;
+  onSelectLayer: (layerId: string | null) => void;
+  onUpdateLayer: (layerId: string, partial: Partial<OverlayLayer>) => void;
   onQuickPosition: (posX: number, posY: number) => void;
-  onVisibilityToggle: () => void;
+  onVisibilityToggle: (layerId?: string) => void;
+  onDeleteLayer?: (layerId: string) => void;
 }
 
 export function LivePreviewCanvas({
   state,
-  onPositionChange,
+  layers,
+  selectedLayerId,
+  onSelectLayer,
+  onUpdateLayer,
   onQuickPosition,
   onVisibilityToggle,
+  onDeleteLayer,
 }: LivePreviewCanvasProps) {
-  const canvasRef = useRef<HTMLDivElement | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [stageScale, setStageScale] = useState<number>(0.5);
+  const [isInteracting, setIsInteracting] = useState(false);
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (!state.image_url) return;
-    setIsDragging(true);
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (!isDragging || !canvasRef.current) return;
-
-      const rect = canvasRef.current.getBoundingClientRect();
-      const clientX = e.clientX;
-      const clientY = e.clientY;
-
-      // Calculate percentage inside the 16:9 canvas
-      let x = ((clientX - rect.left) / rect.width) * 100;
-      let y = ((clientY - rect.top) / rect.height) * 100;
-
-      // Clamp between 0% and 100%
-      x = Math.max(0, Math.min(100, Math.round(x * 10) / 10));
-      y = Math.max(0, Math.min(100, Math.round(y * 10) / 10));
-
-      onPositionChange(x, y);
-    },
-    [isDragging, onPositionChange]
-  );
-
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (isDragging) {
-      setIsDragging(false);
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {
-        // Safe ignore
-      }
-    }
-  };
-
+  // Dynamically calculate scale factor to fit 1920x1080 stage inside responsive container
   useEffect(() => {
-    const handleGlobalMouseUp = () => setIsDragging(false);
-    window.addEventListener("mouseup", handleGlobalMouseUp);
-    return () => window.removeEventListener("mouseup", handleGlobalMouseUp);
+    const updateScale = () => {
+      if (containerRef.current) {
+        const width = containerRef.current.clientWidth;
+        setStageScale(width / 1920);
+      }
+    };
+
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    if (containerRef.current) {
+      observer.observe(containerRef.current);
+    }
+
+    window.addEventListener("resize", updateScale);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateScale);
+    };
   }, []);
 
+  const selectedLayer = layers.find((l) => l.id === selectedLayerId) || null;
+
+  // Window-level smooth delta dragging
+  const handleLayerPointerDown = (e: React.PointerEvent, layer: OverlayLayer) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onSelectLayer(layer.id);
+    setIsInteracting(true);
+
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startPosX = layer.pos_x;
+    const startPosY = layer.pos_y;
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const deltaX = moveEvent.clientX - startX;
+      const deltaY = moveEvent.clientY - startY;
+
+      // Convert delta pixels to percentage of container
+      const deltaPercentX = (deltaX / rect.width) * 100;
+      const deltaPercentY = (deltaY / rect.height) * 100;
+
+      const newPosX = Math.max(0, Math.min(100, Math.round((startPosX + deltaPercentX) * 10) / 10));
+      const newPosY = Math.max(0, Math.min(100, Math.round((startPosY + deltaPercentY) * 10) / 10));
+
+      onUpdateLayer(layer.id, { pos_x: newPosX, pos_y: newPosY });
+    };
+
+    const onPointerUp = () => {
+      setIsInteracting(false);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+  };
+
+  // Window-level smooth corner resizing (locks opposite corner in place)
+  const handleResizeCorner = (
+    e: React.PointerEvent,
+    layer: OverlayLayer,
+    corner: "top-left" | "top-right" | "bottom-left" | "bottom-right"
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsInteracting(true);
+
+    if (!containerRef.current) return;
+    const containerRect = containerRef.current.getBoundingClientRect();
+
+    const layerEl = (e.currentTarget as HTMLElement).closest("[data-layer-id]") as HTMLElement;
+    const imgEl = layerEl?.querySelector("img");
+    const imgRect = imgEl ? imgEl.getBoundingClientRect() : containerRect;
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startPosX = layer.pos_x;
+    const startPosY = layer.pos_y;
+    const startScale = Math.max(0.01, layer.scale || 1.0);
+    const startWidthPercent = Math.max(1, (imgRect.width / containerRect.width) * 100);
+    const startHeightPercent = Math.max(1, (imgRect.height / containerRect.height) * 100);
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const deltaClientX = moveEvent.clientX - startX;
+      const deltaClientY = moveEvent.clientY - startY;
+
+      const deltaPercentX = (deltaClientX / containerRect.width) * 100;
+      const deltaPercentY = (deltaClientY / containerRect.height) * 100;
+
+      // Positive delta means expanding outward
+      const factorX = corner.includes("right") ? deltaPercentX : -deltaPercentX;
+      const factorY = corner.includes("bottom") ? deltaPercentY : -deltaPercentY;
+
+      // Use average relative change for proportional scaling
+      const ratioX = factorX / startWidthPercent;
+      const ratioY = factorY / startHeightPercent;
+      const avgRatio = (ratioX + ratioY) / 2;
+
+      let newScale = startScale * (1 + avgRatio);
+      newScale = Math.max(0.1, Math.min(4.0, Math.round(newScale * 20) / 20));
+
+      // Calculate exact actual delta based on the clamped scale to keep opposite corner 100% stationary
+      const actualMultiplier = newScale / startScale;
+      const actualDeltaW = (actualMultiplier - 1) * startWidthPercent;
+      const actualDeltaH = (actualMultiplier - 1) * startHeightPercent;
+
+      const deltaXCenter = corner.includes("right") ? actualDeltaW / 2 : -actualDeltaW / 2;
+      const deltaYCenter = corner.includes("bottom") ? actualDeltaH / 2 : -actualDeltaH / 2;
+
+      const newPosX = Math.max(
+        0,
+        Math.min(100, Math.round((startPosX + deltaXCenter) * 10) / 10)
+      );
+      const newPosY = Math.max(
+        0,
+        Math.min(100, Math.round((startPosY + deltaYCenter) * 10) / 10)
+      );
+
+      onUpdateLayer(layer.id, {
+        scale: newScale,
+        pos_x: newPosX,
+        pos_y: newPosY,
+      });
+    };
+
+    const onPointerUp = () => {
+      setIsInteracting(false);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+  };
+
+  // Width resizing (locks opposite edge in place)
+  const handleResizeWidth = (
+    e: React.PointerEvent,
+    layer: OverlayLayer,
+    edge: "left" | "right"
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsInteracting(true);
+
+    if (!containerRef.current) return;
+    const containerRect = containerRef.current.getBoundingClientRect();
+
+    const layerEl = (e.currentTarget as HTMLElement).closest("[data-layer-id]") as HTMLElement;
+    const imgEl = layerEl?.querySelector("img");
+    const imgRect = imgEl ? imgEl.getBoundingClientRect() : containerRect;
+
+    const startX = e.clientX;
+    const startPosX = layer.pos_x;
+    const startScaleX = Math.max(0.01, layer.scale_x ?? 1.0);
+    const startWidthPercent = Math.max(1, (imgRect.width / containerRect.width) * 100);
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const deltaClientX = moveEvent.clientX - startX;
+      const deltaPercentX = (deltaClientX / containerRect.width) * 100;
+
+      // When dragging RIGHT, moving right (+delta) expands width; center moves +actualDeltaW/2 so LEFT edge stays pinned
+      // When dragging LEFT, moving left (-delta) expands width; center moves -actualDeltaW/2 so RIGHT edge stays pinned
+      const effectiveDelta = edge === "right" ? deltaPercentX : -deltaPercentX;
+      const ratio = 1 + effectiveDelta / startWidthPercent;
+      let newScaleX = startScaleX * ratio;
+      newScaleX = Math.max(0.1, Math.min(4.0, Math.round(newScaleX * 20) / 20));
+
+      const actualMultiplier = newScaleX / startScaleX;
+      const actualDeltaW = (actualMultiplier - 1) * startWidthPercent;
+      const deltaXCenter = edge === "right" ? actualDeltaW / 2 : -actualDeltaW / 2;
+
+      const newPosX = Math.max(
+        0,
+        Math.min(100, Math.round((startPosX + deltaXCenter) * 10) / 10)
+      );
+
+      onUpdateLayer(layer.id, {
+        scale_x: newScaleX,
+        pos_x: newPosX,
+      });
+    };
+
+    const onPointerUp = () => {
+      setIsInteracting(false);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+  };
+
+  // Height resizing (locks opposite edge in place)
+  const handleResizeHeight = (
+    e: React.PointerEvent,
+    layer: OverlayLayer,
+    edge: "top" | "bottom"
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsInteracting(true);
+
+    if (!containerRef.current) return;
+    const containerRect = containerRef.current.getBoundingClientRect();
+
+    const layerEl = (e.currentTarget as HTMLElement).closest("[data-layer-id]") as HTMLElement;
+    const imgEl = layerEl?.querySelector("img");
+    const imgRect = imgEl ? imgEl.getBoundingClientRect() : containerRect;
+
+    const startY = e.clientY;
+    const startPosY = layer.pos_y;
+    const startScaleY = Math.max(0.01, layer.scale_y ?? 1.0);
+    const startHeightPercent = Math.max(1, (imgRect.height / containerRect.height) * 100);
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const deltaClientY = moveEvent.clientY - startY;
+      const deltaPercentY = (deltaClientY / containerRect.height) * 100;
+
+      // When dragging BOTTOM, moving down (+delta) expands height; center moves +actualDeltaH/2 so TOP edge stays pinned
+      // When dragging TOP, moving up (-delta) expands height; center moves -actualDeltaH/2 so BOTTOM edge stays pinned
+      const effectiveDelta = edge === "bottom" ? deltaPercentY : -deltaPercentY;
+      const ratio = 1 + effectiveDelta / startHeightPercent;
+      let newScaleY = startScaleY * ratio;
+      newScaleY = Math.max(0.1, Math.min(4.0, Math.round(newScaleY * 20) / 20));
+
+      const actualMultiplier = newScaleY / startScaleY;
+      const actualDeltaH = (actualMultiplier - 1) * startHeightPercent;
+      const deltaYCenter = edge === "bottom" ? actualDeltaH / 2 : -actualDeltaH / 2;
+
+      const newPosY = Math.max(
+        0,
+        Math.min(100, Math.round((startPosY + deltaYCenter) * 10) / 10)
+      );
+
+      onUpdateLayer(layer.id, {
+        scale_y: newScaleY,
+        pos_y: newPosY,
+      });
+    };
+
+    const onPointerUp = () => {
+      setIsInteracting(false);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+  };
+
+  const visibleLayersCount = layers.filter((l) => l.is_visible).length;
+
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col">
-      {/* Canvas Header */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center space-x-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
-          <h2 className="text-sm font-bold text-white tracking-wide uppercase">
-            Lienzo OBS 16:9 (Vista Previa en Vivo)
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col space-y-3">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center space-x-2.5">
+          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+          <h2 className="text-sm font-bold text-white tracking-wide uppercase flex items-center space-x-2">
+            <span>Lienzo OBS 1920x1080</span>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30">
+              Escala 1:1 con OBS
+            </span>
           </h2>
         </div>
 
         <div className="flex items-center space-x-2">
-          {/* Audio Indicator */}
           {state.audio_status === "playing" && (
-            <span className="flex items-center space-x-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full animate-pulse">
+            <span className="flex items-center space-x-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full animate-pulse">
               <Volume2 className="w-3 h-3" />
-              <span>Audio Reproduciendo ({Math.round(state.audio_volume * 100)}%)</span>
+              <span>Audio Activo</span>
             </span>
           )}
 
-          {/* Visibility Badge & Quick Toggle */}
-          <button
-            onClick={onVisibilityToggle}
-            className={`flex items-center space-x-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border transition-all ${
-              state.is_visible
-                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20"
-                : "bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 hover:text-slate-200"
-            }`}
-          >
-            {state.is_visible ? (
-              <>
-                <Eye className="w-3.5 h-3.5 text-emerald-400" />
-                <span>EN VIVO</span>
-              </>
-            ) : (
-              <>
-                <EyeOff className="w-3.5 h-3.5 text-slate-400" />
-                <span>OCULTO</span>
-              </>
-            )}
-          </button>
+          <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-medium flex items-center space-x-1.5">
+            <Layers className="w-3.5 h-3.5 text-indigo-400" />
+            <span>{visibleLayersCount} en pantalla</span>
+          </span>
         </div>
       </div>
 
-      {/* 16:9 Canvas Simulation Container */}
+      {/* 16:9 Outer Container (No wheel zoom) */}
       <div
-        ref={canvasRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        className={`relative w-full aspect-[16/9] bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-inner select-none ${
-          isDragging ? "cursor-grabbing" : "cursor-crosshair"
+        ref={containerRef}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            onSelectLayer(null);
+          }
+        }}
+        className={`relative w-full aspect-[16/9] bg-slate-950 rounded-xl overflow-hidden shadow-2xl select-none ring-2 ring-indigo-500/40 border-2 border-indigo-400/30 ${
+          isInteracting ? "cursor-grabbing" : "cursor-crosshair"
         }`}
         style={{
           backgroundImage: `
-            linear-gradient(45deg, #0f172a 25%, transparent 25%),
-            linear-gradient(-45deg, #0f172a 25%, transparent 25%),
-            linear-gradient(45deg, transparent 75%, #0f172a 75%),
-            linear-gradient(-45deg, transparent 75%, #0f172a 75%)
+            linear-gradient(45deg, #090e1a 25%, transparent 25%),
+            linear-gradient(-45deg, #090e1a 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, #090e1a 75%),
+            linear-gradient(-45deg, transparent 75%, #090e1a 75%)
           `,
-          backgroundSize: "20px 20px",
-          backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
+          backgroundSize: "24px 24px",
+          backgroundPosition: "0 0, 0 12px, 12px -12px, -12px 0px",
         }}
       >
-        {/* Subtle Canvas Guidelines (Rule of Thirds & Center) */}
-        <div className="absolute inset-0 pointer-events-none opacity-20">
-          <div className="absolute left-1/2 top-0 bottom-0 w-[1px] bg-indigo-400/50 -translate-x-1/2" />
-          <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-indigo-400/50 -translate-y-1/2" />
-          <div className="absolute left-1/3 top-0 bottom-0 w-[1px] bg-slate-600/30 -translate-x-1/2" />
-          <div className="absolute left-2/3 top-0 bottom-0 w-[1px] bg-slate-600/30 -translate-x-1/2" />
-          <div className="absolute top-1/3 left-0 right-0 h-[1px] bg-slate-600/30 -translate-y-1/2" />
-          <div className="absolute top-2/3 left-0 right-0 h-[1px] bg-slate-600/30 -translate-y-1/2" />
-        </div>
+        {/* Exact 1920x1080 Virtual Stage scaled to fit the responsive preview box */}
+        <div
+          id="virtual-1080p-stage"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              onSelectLayer(null);
+            }
+          }}
+          style={{
+            width: "1920px",
+            height: "1080px",
+            transform: `scale(${stageScale})`,
+            transformOrigin: "top left",
+            position: "absolute",
+            top: 0,
+            left: 0,
+            pointerEvents: "auto",
+          }}
+        >
+          {/* Border of the 1920x1080 canvas */}
+          <div className="absolute inset-0 pointer-events-none border-2 border-indigo-500/60" />
 
-        {/* Center Crosshair Indicator */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none text-slate-700">
-          <Crosshair className="w-5 h-5 opacity-40" />
-        </div>
+          {/* Subtle Guidelines (Center & Thirds) */}
+          <div className="absolute inset-0 pointer-events-none opacity-20">
+            <div className="absolute left-1/2 top-0 bottom-0 w-[2px] bg-indigo-400/60 -translate-x-1/2" />
+            <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-indigo-400/60 -translate-y-1/2" />
+            <div className="absolute left-1/3 top-0 bottom-0 w-[1px] bg-slate-600/30 -translate-x-1/2" />
+            <div className="absolute left-2/3 top-0 bottom-0 w-[1px] bg-slate-600/30 -translate-x-1/2" />
+            <div className="absolute top-1/3 left-0 right-0 h-[1px] bg-slate-600/30 -translate-y-1/2" />
+            <div className="absolute top-2/3 left-0 right-0 h-[1px] bg-slate-600/30 -translate-y-1/2" />
+          </div>
 
-        {/* Render Active Image / GIF */}
-        {state.image_url ? (
-          <div
-            className="absolute transform -translate-x-1/2 -translate-y-1/2 transition-opacity duration-150 will-change-transform"
-            style={{
-              left: `${state.pos_x}%`,
-              top: `${state.pos_y}%`,
-              opacity: state.opacity,
-              transform: `translate(-50%, -50%) scale(${state.scale})`,
-              pointerEvents: "none",
-            }}
-          >
-            {/* Outline highlight when dragging or visible */}
-            <div
-              className={`relative transition-all ${
-                state.is_visible
-                  ? "ring-2 ring-emerald-500/60 ring-offset-2 ring-offset-transparent shadow-2xl"
-                  : "ring-1 ring-amber-500/40 opacity-70"
+          {/* Center Crosshair */}
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none text-slate-700">
+            <Crosshair className="w-10 h-10 opacity-30" />
+          </div>
+
+          {/* Render All Layers at Exact 1920x1080 Dimensions */}
+          {layers.map((layer) => {
+            if (!layer.image_url) return null;
+            const isSelected = selectedLayer?.id === layer.id;
+            const sx = (layer.scale ?? 1.0) * (layer.scale_x ?? 1.0);
+            const sy = (layer.scale ?? 1.0) * (layer.scale_y ?? 1.0);
+            const invSx = 1 / (sx || 1.0);
+            const invSy = 1 / (sy || 1.0);
+
+            return (
+              <div
+                key={layer.id}
+                data-layer-id={layer.id}
+                onPointerDown={(e) => handleLayerPointerDown(e, layer)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectLayer(layer.id);
+                }}
+                className={`absolute transform -translate-x-1/2 -translate-y-1/2 will-change-transform cursor-grab active:cursor-grabbing ${
+                  layer.is_visible ? "opacity-100" : "opacity-30 grayscale"
+                }`}
+                style={{
+                  left: `${(layer.pos_x / 100) * 1920}px`,
+                  top: `${(layer.pos_y / 100) * 1080}px`,
+                  transform: `translate(-50%, -50%) scale(${sx}, ${sy})`,
+                  zIndex: isSelected ? 40 : layer.z_index || 10,
+                }}
+              >
+                {/* Bounding Box with Handles */}
+                <div
+                  className={`relative group rounded transition-all ${
+                    isSelected
+                      ? "ring-2 ring-indigo-400 shadow-2xl"
+                      : "hover:ring-1 hover:ring-indigo-400/60"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={layer.image_url}
+                    alt={layer.name || "Layer"}
+                    style={{
+                      opacity: layer.opacity,
+                      maxWidth: "1920px",
+                      maxHeight: "1080px",
+                      display: "block",
+                    }}
+                    className="select-none pointer-events-none drop-shadow-xl"
+                    draggable={false}
+                  />
+
+                  {/* Resizing Handles when Selected (8 tiradores: 4 esquinas + 4 bordes de alto y ancho) */}
+                  {isSelected && (
+                    <>
+                      {/* Top-Left Corner (Uniform scale, pins bottom-right) */}
+                      <div
+                        onPointerDown={(e) => handleResizeCorner(e, layer, "top-left")}
+                        style={{
+                          top: 0,
+                          left: 0,
+                          transform: `translate(-50%, -50%) scale(${invSx}, ${invSy})`,
+                          transformOrigin: "center center",
+                        }}
+                        className="absolute w-5 h-5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-nwse-resize shadow-xl z-50 pointer-events-auto transition-colors"
+                        title="Escala proporcional"
+                      />
+
+                      {/* Top-Right Corner (Uniform scale, pins bottom-left) */}
+                      <div
+                        onPointerDown={(e) => handleResizeCorner(e, layer, "top-right")}
+                        style={{
+                          top: 0,
+                          right: 0,
+                          transform: `translate(50%, -50%) scale(${invSx}, ${invSy})`,
+                          transformOrigin: "center center",
+                        }}
+                        className="absolute w-5 h-5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-nesw-resize shadow-xl z-50 pointer-events-auto transition-colors"
+                        title="Escala proporcional"
+                      />
+
+                      {/* Bottom-Left Corner (Uniform scale, pins top-right) */}
+                      <div
+                        onPointerDown={(e) => handleResizeCorner(e, layer, "bottom-left")}
+                        style={{
+                          bottom: 0,
+                          left: 0,
+                          transform: `translate(-50%, 50%) scale(${invSx}, ${invSy})`,
+                          transformOrigin: "center center",
+                        }}
+                        className="absolute w-5 h-5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-nesw-resize shadow-xl z-50 pointer-events-auto transition-colors"
+                        title="Escala proporcional"
+                      />
+
+                      {/* Bottom-Right Corner (Uniform scale, pins top-left) */}
+                      <div
+                        onPointerDown={(e) => handleResizeCorner(e, layer, "bottom-right")}
+                        style={{
+                          bottom: 0,
+                          right: 0,
+                          transform: `translate(50%, 50%) scale(${invSx}, ${invSy})`,
+                          transformOrigin: "center center",
+                        }}
+                        className="absolute w-5 h-5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-nwse-resize shadow-xl z-50 pointer-events-auto transition-colors"
+                        title="Escala proporcional"
+                      />
+
+                      {/* Top Edge Handle (Height / Alto, pins bottom edge) */}
+                      <div
+                        onPointerDown={(e) => handleResizeHeight(e, layer, "top")}
+                        style={{
+                          top: 0,
+                          left: "50%",
+                          transform: `translate(-50%, -50%) scale(${invSx}, ${invSy})`,
+                          transformOrigin: "center center",
+                        }}
+                        className="absolute w-8 h-3.5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-ns-resize shadow-lg z-50 pointer-events-auto transition-colors"
+                        title="Tirador de Alto (estirar/achicar vertical)"
+                      />
+
+                      {/* Bottom Edge Handle (Height / Alto, pins top edge) */}
+                      <div
+                        onPointerDown={(e) => handleResizeHeight(e, layer, "bottom")}
+                        style={{
+                          bottom: 0,
+                          left: "50%",
+                          transform: `translate(-50%, 50%) scale(${invSx}, ${invSy})`,
+                          transformOrigin: "center center",
+                        }}
+                        className="absolute w-8 h-3.5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-ns-resize shadow-lg z-50 pointer-events-auto transition-colors"
+                        title="Tirador de Alto (estirar/achicar vertical)"
+                      />
+
+                      {/* Left Edge Handle (Width / Ancho, pins right edge) */}
+                      <div
+                        onPointerDown={(e) => handleResizeWidth(e, layer, "left")}
+                        style={{
+                          top: "50%",
+                          left: 0,
+                          transform: `translate(-50%, -50%) scale(${invSx}, ${invSy})`,
+                          transformOrigin: "center center",
+                        }}
+                        className="absolute w-3.5 h-8 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-ew-resize shadow-lg z-50 pointer-events-auto transition-colors"
+                        title="Tirador de Ancho (estirar/achicar horizontal)"
+                      />
+
+                      {/* Right Edge Handle (Width / Ancho, pins left edge) */}
+                      <div
+                        onPointerDown={(e) => handleResizeWidth(e, layer, "right")}
+                        style={{
+                          top: "50%",
+                          right: 0,
+                          transform: `translate(50%, -50%) scale(${invSx}, ${invSy})`,
+                          transformOrigin: "center center",
+                        }}
+                        className="absolute w-3.5 h-8 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-ew-resize shadow-lg z-50 pointer-events-auto transition-colors"
+                        title="Tirador de Ancho (estirar/achicar horizontal)"
+                      />
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Empty state inside 1920x1080 stage */}
+          {layers.length === 0 && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 pointer-events-none p-4 text-center">
+              <Maximize2 className="w-16 h-16 mb-4 opacity-30 text-indigo-400" />
+              <p className="text-xl font-bold text-slate-300">Lienzo 1920x1080 Vacío</p>
+              <p className="text-sm text-slate-500 mt-1">
+                Haz clic en una imagen en la galería izquierda para proyectarla en escala 1:1
+              </p>
+            </div>
+          )}
+
+          {/* Exact Coordinate corner labels */}
+          <div className="absolute top-4 left-4 pointer-events-none bg-slate-900/90 backdrop-blur-sm border border-slate-800 text-xs font-mono text-indigo-400 px-3 py-1 rounded">
+            (0, 0)
+          </div>
+
+          <div className="absolute bottom-4 right-4 pointer-events-none bg-slate-900/90 backdrop-blur-sm border border-slate-800 text-xs font-mono text-indigo-400 px-3 py-1 rounded">
+            (1920 × 1080)
+          </div>
+        </div>
+      </div>
+
+      {/* Selected Layer Status & Action Bar */}
+      {selectedLayer && (
+        <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-800 text-xs">
+          <div className="flex items-center space-x-2">
+            <span className="text-slate-400 font-medium">Capa seleccionada:</span>
+            <span className="font-semibold text-white px-2 py-0.5 rounded bg-slate-800 border border-slate-700">
+              {selectedLayer.name?.toLowerCase().includes("capa principal")
+                ? extractMediaName(selectedLayer.image_url, "Imagen")
+                : selectedLayer.name}
+            </span>
+            <span className="font-mono text-indigo-400 text-[11px]">
+              X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • Ancho: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_x ?? 1.0)).toFixed(2)}x • Alto: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_y ?? 1.0)).toFixed(2)}x
+            </span>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={() => onQuickPosition(50, 50)}
+              className="px-2.5 py-1 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/30 rounded text-xs font-semibold transition-colors"
+            >
+              Centrar
+            </button>
+
+            <button
+              onClick={() => onVisibilityToggle(selectedLayer.id)}
+              className={`flex items-center space-x-1 px-2.5 py-1 rounded text-xs font-semibold border transition-all ${
+                selectedLayer.is_visible
+                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                  : "bg-slate-800 text-slate-400 border-slate-700"
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={state.image_url}
-                alt="Preview Overlay"
-                className="max-w-[400px] max-h-[220px] object-contain pointer-events-none"
-                draggable={false}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 pointer-events-none p-4 text-center">
-            <Maximize2 className="w-8 h-8 mb-2 opacity-40 text-indigo-400" />
-            <p className="text-xs font-medium">Ningún elemento seleccionado</p>
-            <p className="text-[11px] text-slate-600 mt-0.5">
-              Sube una imagen o pega un GIF desde el panel inferior
-            </p>
-          </div>
-        )}
+              {selectedLayer.is_visible ? (
+                <>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Visible</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>Oculto</span>
+                </>
+              )}
+            </button>
 
-        {/* Drag Hint overlay */}
-        {state.image_url && (
-          <div className="absolute bottom-2 left-2 pointer-events-none bg-slate-900/80 backdrop-blur-sm border border-slate-800 text-[10px] text-slate-400 px-2 py-0.5 rounded flex items-center space-x-1">
-            <Move className="w-3 h-3 text-indigo-400" />
-            <span>Haz clic y arrastra para posicionar libremente</span>
+            {onDeleteLayer && (
+              <button
+                onClick={() => onDeleteLayer(selectedLayer.id)}
+                className="p-1 text-slate-500 hover:text-rose-400 rounded hover:bg-slate-800 transition-colors"
+                title="Quitar esta capa del lienzo"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
           </div>
-        )}
-
-        {/* Current coordinates tag */}
-        <div className="absolute bottom-2 right-2 pointer-events-none bg-slate-900/80 backdrop-blur-sm border border-slate-800 text-[10px] font-mono text-slate-400 px-2 py-0.5 rounded">
-          X: {state.pos_x}% | Y: {state.pos_y}% | Escala: {state.scale}x
         </div>
-      </div>
-
-      {/* Quick Position Snap Buttons */}
-      <div className="mt-3 flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-800/80 text-xs">
-        <span className="text-slate-400 text-[11px] font-medium">
-          Alineación Rápida:
-        </span>
-        <div className="flex items-center space-x-1.5 flex-wrap">
-          <button
-            onClick={() => onQuickPosition(20, 20)}
-            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px] font-medium transition-colors"
-          >
-            Arriba-Izq
-          </button>
-          <button
-            onClick={() => onQuickPosition(80, 20)}
-            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px] font-medium transition-colors"
-          >
-            Arriba-Der
-          </button>
-          <button
-            onClick={() => onQuickPosition(50, 50)}
-            className="px-2.5 py-1 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/30 rounded text-[11px] font-bold transition-colors"
-          >
-            Centro
-          </button>
-          <button
-            onClick={() => onQuickPosition(20, 80)}
-            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px] font-medium transition-colors"
-          >
-            Abajo-Izq
-          </button>
-          <button
-            onClick={() => onQuickPosition(80, 80)}
-            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px] font-medium transition-colors"
-          >
-            Abajo-Der
-          </button>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
