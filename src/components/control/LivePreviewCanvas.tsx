@@ -403,6 +403,11 @@ export function LivePreviewCanvas({
             <span className="flex items-center space-x-1 text-xs font-bold text-pink-400 bg-pink-500/15 border border-pink-500/30 px-2.5 py-0.5 rounded-full animate-pulse">
               <PenTool className="w-3.5 h-3.5" />
               <span>Modo Dibujo Activo</span>
+              {!drawing?.is_visible && (
+                <span className="ml-1 text-[10px] text-amber-300 font-medium bg-amber-500/25 px-1.5 py-0.5 rounded border border-amber-500/40">
+                  Oculto en OBS
+                </span>
+              )}
             </span>
           )}
 
@@ -522,7 +527,7 @@ export function LivePreviewCanvas({
                   isDrawingModeActive
                     ? "cursor-crosshair pointer-events-none"
                     : "cursor-grab active:cursor-grabbing pointer-events-auto"
-                } ${layer.is_visible ? "opacity-100" : "opacity-30 grayscale"}`}
+                } ${layer.is_visible ? "opacity-100" : isSelected ? "opacity-80" : "opacity-30 grayscale"}`}
                 style={{
                   left: `${(layer.pos_x / 100) * 1920}px`,
                   top: `${(layer.pos_y / 100) * 1080}px`,
@@ -700,11 +705,18 @@ export function LivePreviewCanvas({
           })}
 
           {/* SVG UNIFIED DRAWING LAYER (1920x1080 Stage) */}
-          {drawing && drawing.is_visible && (
+          {drawing && (
             <svg
               className="absolute inset-0 w-[1920px] h-[1080px] pointer-events-none"
               viewBox="0 0 1920 1080"
-              style={{ opacity: drawing.opacity, zIndex: 35 }}
+              style={{
+                opacity: drawing.is_visible
+                  ? drawing.opacity
+                  : isDrawingModeActive
+                  ? Math.max(0.7, (drawing.opacity || 1.0) * 0.85)
+                  : (drawing.opacity || 1.0) * 0.35,
+                zIndex: 35,
+              }}
             >
               {drawing.strokes?.map((stroke) => {
                 if (!stroke.points || stroke.points.length === 0) return null;

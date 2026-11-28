@@ -378,7 +378,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
           line_height: 1.2,
           text_align: "center",
           bg_color: "transparent",
-          is_visible: true,
+          is_visible: false,
           opacity: 1.0,
           scale: 1.0,
           scale_x: 1.0,
@@ -720,11 +720,6 @@ export function ControlPanel({ room }: ControlPanelProps) {
               >
                 <PenTool className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate">Dibujo</span>
-                {drawing.strokes.length > 0 && (
-                  <span className="text-[11px] bg-slate-950/60 px-1.5 py-0.2 rounded-full font-mono">
-                    {drawing.strokes.length}
-                  </span>
-                )}
               </button>
 
               <button
