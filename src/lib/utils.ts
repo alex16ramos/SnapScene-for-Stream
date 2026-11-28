@@ -293,3 +293,54 @@ export function sanitizeRoomName(room: string): string {
     .replace(/[^a-z0-9_-]/g, "-")
     .replace(/-+/g, "-");
 }
+
+/**
+ * Calculates the shortest distance from a point (px, py) to a line segment (x1, y1)-(x2, y2).
+ */
+export function distToSegment(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
+): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+/**
+ * Checks if a drawing stroke intersects a circle with given center (cx, cy) and radius.
+ */
+export function strokeIntersectsCircle(
+  stroke: DrawingStroke,
+  cx: number,
+  cy: number,
+  radius: number
+): boolean {
+  if (!stroke.points || stroke.points.length === 0) return false;
+  const effectiveRadius = radius + (stroke.width || 8) / 2;
+
+  // Single dot
+  if (stroke.points.length === 1) {
+    return Math.hypot(stroke.points[0].x - cx, stroke.points[0].y - cy) <= effectiveRadius;
+  }
+
+  // Check segments between consecutive points
+  for (let i = 0; i < stroke.points.length - 1; i++) {
+    const p1 = stroke.points[i];
+    const p2 = stroke.points[i + 1];
+    if (distToSegment(cx, cy, p1.x, p1.y, p2.x, p2.y) <= effectiveRadius) {
+      return true;
+    }
+  }
+
+  // Also check final vertex
+  const last = stroke.points[stroke.points.length - 1];
+  return Math.hypot(last.x - cx, last.y - cy) <= effectiveRadius;
+}

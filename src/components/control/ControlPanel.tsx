@@ -10,6 +10,7 @@ import {
   serializeLayersToState,
   normalizeLayer,
   normalizeDrawing,
+  strokeIntersectsCircle,
 } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { PasswordGate } from "./PasswordGate";
@@ -49,6 +50,16 @@ export function ControlPanel({ room }: ControlPanelProps) {
   const [strokeColor, setStrokeColor] = useState<string>("#EF4444");
   const [strokeWidth, setStrokeWidth] = useState<number>(8);
   const [strokeOpacity, setStrokeOpacity] = useState<number>(1.0);
+
+  const drawingRef = useRef<DrawingLayer>(drawing);
+  useEffect(() => {
+    drawingRef.current = drawing;
+  }, [drawing]);
+
+  const layersRef = useRef<OverlayLayer[]>(layers);
+  useEffect(() => {
+    layersRef.current = layers;
+  }, [layers]);
 
   const channelRef = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -253,7 +264,8 @@ export function ControlPanel({ room }: ControlPanelProps) {
   // 5. Broadcast & Persist Layers
   const broadcastAndPersistLayers = useCallback(
     (newLayers: OverlayLayer[]) => {
-      const statePayload = serializeLayersToState(newLayers, drawing);
+      layersRef.current = newLayers;
+      const statePayload = serializeLayersToState(newLayers, drawingRef.current);
 
       setState((prev) => ({
         ...prev,
@@ -275,14 +287,15 @@ export function ControlPanel({ room }: ControlPanelProps) {
         persistState(statePayload);
       }, 350);
     },
-    [drawing, persistState]
+    [persistState]
   );
 
   // 6. Broadcast & Persist Drawing Layer
   const broadcastAndPersistDrawing = useCallback(
     (newDrawing: DrawingLayer) => {
+      drawingRef.current = newDrawing;
       setDrawing(newDrawing);
-      const statePayload = serializeLayersToState(layers, newDrawing);
+      const statePayload = serializeLayersToState(layersRef.current, newDrawing);
 
       setState((prev) => ({
         ...prev,
@@ -302,7 +315,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
         persistState(statePayload);
       }, 350);
     },
-    [layers, persistState]
+    [persistState]
   );
 
   // 7. Layer actions: Add, Update, Remove, Toggle
@@ -466,21 +479,35 @@ export function ControlPanel({ room }: ControlPanelProps) {
 
   const handleEraseDrawingAt = useCallback(
     (x: number, y: number, radius: number) => {
-      setDrawing((prev) => {
-        const filtered = prev.strokes.filter((stroke) => {
-          const hits = stroke.points.some(
-            (p) => Math.hypot(p.x - x, p.y - y) <= radius
-          );
-          return !hits;
-        });
+      const current = drawingRef.current;
+      if (!current.strokes || current.strokes.length === 0) return;
 
-        if (filtered.length !== prev.strokes.length) {
-          const updated = { ...prev, strokes: filtered };
-          broadcastAndPersistDrawing(updated);
-          return updated;
-        }
-        return prev;
+      const remaining = current.strokes.filter((stroke) => {
+        return !strokeIntersectsCircle(stroke, x, y, radius);
       });
+
+      if (remaining.length !== current.strokes.length) {
+        const updated = { ...current, strokes: remaining };
+        drawingRef.current = updated;
+        setDrawing(updated);
+        broadcastAndPersistDrawing(updated);
+      }
+    },
+    [broadcastAndPersistDrawing]
+  );
+
+  const handleEraseStrokeId = useCallback(
+    (strokeId: string) => {
+      const current = drawingRef.current;
+      if (!current.strokes || current.strokes.length === 0) return;
+
+      const remaining = current.strokes.filter((stroke) => stroke.id !== strokeId);
+      if (remaining.length !== current.strokes.length) {
+        const updated = { ...current, strokes: remaining };
+        drawingRef.current = updated;
+        setDrawing(updated);
+        broadcastAndPersistDrawing(updated);
+      }
     },
     [broadcastAndPersistDrawing]
   );
@@ -807,6 +834,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
               onDeleteLayer={handleRemoveLayer}
               onAddDrawingStroke={handleAddDrawingStroke}
               onEraseDrawingAt={handleEraseDrawingAt}
+              onEraseStrokeId={handleEraseStrokeId}
             />
           </div>
         </div>

@@ -125,24 +125,36 @@ export function DrawingControls({
         onClick={() => onToggleDrawingMode(!isDrawingModeActive)}
         className={`p-3 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
           isDrawingModeActive
-            ? "bg-pink-600/20 border-pink-500 text-white shadow-lg ring-1 ring-pink-500/40"
+            ? activeTool === "eraser"
+              ? "bg-rose-600/20 border-rose-500 text-white shadow-lg ring-1 ring-rose-500/40"
+              : "bg-pink-600/20 border-pink-500 text-white shadow-lg ring-1 ring-pink-500/40"
             : "bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-700"
         }`}
       >
         <div className="flex items-center space-x-2.5">
           <div
             className={`w-3 h-3 rounded-full ${
-              isDrawingModeActive ? "bg-pink-400 animate-ping" : "bg-slate-600"
+              isDrawingModeActive
+                ? activeTool === "eraser"
+                  ? "bg-rose-400 animate-ping"
+                  : "bg-pink-400 animate-ping"
+                : "bg-slate-600"
             }`}
           />
           <div>
             <p className="text-xs font-bold">
-              {isDrawingModeActive ? "MODO LÁPIZ ACTIVO" : "Modo Selección de Capas"}
+              {isDrawingModeActive
+                ? activeTool === "eraser"
+                  ? "MODO BORRADOR ACTIVO"
+                  : "MODO LÁPIZ ACTIVO"
+                : "Modo Selección de Capas"}
             </p>
             <p className="text-[11px] text-slate-400">
               {isDrawingModeActive
-                ? "Haz clic y arrastra en el lienzo para dibujar"
-                : "Haz clic para activar el lápiz y dibujar sobre el lienzo"}
+                ? activeTool === "eraser"
+                  ? "Haz clic o arrastra sobre los trazos en el lienzo para borrarlos"
+                  : "Haz clic y arrastra en el lienzo para dibujar"
+                : "Haz clic para activar el dibujo sobre el lienzo"}
             </p>
           </div>
         </div>
@@ -151,11 +163,17 @@ export function DrawingControls({
           type="button"
           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
             isDrawingModeActive
-              ? "bg-pink-500 text-white shadow"
+              ? activeTool === "eraser"
+                ? "bg-rose-500 text-white shadow"
+                : "bg-pink-500 text-white shadow"
               : "bg-slate-800 text-slate-300 hover:text-white"
           }`}
         >
-          {isDrawingModeActive ? "Dibujando" : "Activar Lápiz"}
+          {isDrawingModeActive
+            ? activeTool === "eraser"
+              ? "Borrando"
+              : "Dibujando"
+            : "Activar"}
         </button>
       </div>
 
@@ -169,7 +187,7 @@ export function DrawingControls({
           }}
           className={`flex items-center justify-center space-x-2 py-2 rounded-xl text-xs font-bold border transition-all ${
             activeTool === "pencil" && isDrawingModeActive
-              ? "bg-indigo-600 text-white border-indigo-500 shadow-md"
+              ? "bg-indigo-600 text-white border-indigo-500 shadow-md ring-1 ring-indigo-400"
               : "bg-slate-950/80 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700"
           }`}
         >
@@ -185,7 +203,7 @@ export function DrawingControls({
           }}
           className={`flex items-center justify-center space-x-2 py-2 rounded-xl text-xs font-bold border transition-all ${
             activeTool === "eraser" && isDrawingModeActive
-              ? "bg-indigo-600 text-white border-indigo-500 shadow-md"
+              ? "bg-rose-600 text-white border-rose-500 shadow-md ring-1 ring-rose-400"
               : "bg-slate-950/80 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700"
           }`}
         >

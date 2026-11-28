@@ -95,21 +95,43 @@ export async function POST(
     const body = await req.json();
     const supabase = createAdminClient();
 
-    // Separate virtual/nested fields like 'layers' that are not database columns in overlay_states
-    // (layers is already serialized into image_url text column by serializeLayersToState)
-    const { layers: _ignoredLayers, ...cleanDbPayload } = body;
+    // Whitelist only valid columns present in the overlay_states table schema.
+    // Rich layer data (layers, scale_x, scale_y) and drawing are serialized into image_url text column.
+    const ALLOWED_DB_COLUMNS = new Set([
+      "room_id",
+      "image_url",
+      "is_visible",
+      "opacity",
+      "scale",
+      "pos_x",
+      "pos_y",
+      "auto_hide_seconds",
+      "last_shown_at",
+      "audio_url",
+      "audio_status",
+      "audio_volume",
+      "audio_loop",
+      "audio_play_id",
+      "updated_at",
+    ]);
+
+    const sanitizedDbPayload: Record<string, any> = {
+      room_id: room,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (body && typeof body === "object") {
+      for (const [key, value] of Object.entries(body)) {
+        if (ALLOWED_DB_COLUMNS.has(key)) {
+          sanitizedDbPayload[key] = value;
+        }
+      }
+    }
 
     // Update overlay state
     const { data: updated, error } = await supabase
       .from("overlay_states")
-      .upsert(
-        {
-          room_id: room,
-          ...cleanDbPayload,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "room_id" }
-      )
+      .upsert(sanitizedDbPayload, { onConflict: "room_id" })
       .select()
       .single();
 

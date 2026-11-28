@@ -32,6 +32,7 @@ interface LivePreviewCanvasProps {
   onDeleteLayer?: (layerId: string) => void;
   onAddDrawingStroke?: (stroke: DrawingStroke) => void;
   onEraseDrawingAt?: (x: number, y: number, radius: number) => void;
+  onEraseStrokeId?: (strokeId: string) => void;
 }
 
 export function LivePreviewCanvas({
@@ -51,12 +52,14 @@ export function LivePreviewCanvas({
   onDeleteLayer,
   onAddDrawingStroke,
   onEraseDrawingAt,
+  onEraseStrokeId,
 }: LivePreviewCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageScale, setStageScale] = useState<number>(0.5);
   const [isInteracting, setIsInteracting] = useState(false);
   const [liveStroke, setLiveStroke] = useState<DrawingStroke | null>(null);
+  const [eraserPos, setEraserPos] = useState<{ x: number; y: number } | null>(null);
 
   // Dynamically calculate scale factor to fit 1920x1080 stage inside responsive container
   useEffect(() => {
@@ -324,9 +327,11 @@ export function LivePreviewCanvas({
     const y = Math.round((e.clientY - rect.top) / stageScale);
 
     const isEraser = activeDrawingTool === "eraser";
+    const eraserRadius = Math.max(32, (strokeWidth || 8) * 3);
 
     if (isEraser) {
-      onEraseDrawingAt?.(x, y, (strokeWidth || 8) * 1.5);
+      setEraserPos({ x, y });
+      onEraseDrawingAt?.(x, y, eraserRadius);
     } else {
       const newStroke: DrawingStroke = {
         id: `stroke-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
@@ -346,7 +351,8 @@ export function LivePreviewCanvas({
       const currentY = Math.round((moveEvent.clientY - moveRect.top) / stageScale);
 
       if (isEraser) {
-        onEraseDrawingAt?.(currentX, currentY, (strokeWidth || 8) * 1.5);
+        setEraserPos({ x: currentX, y: currentY });
+        onEraseDrawingAt?.(currentX, currentY, eraserRadius);
       } else {
         setLiveStroke((prev) => {
           if (!prev) return null;
@@ -362,12 +368,14 @@ export function LivePreviewCanvas({
       window.removeEventListener("pointermove", onDrawMove);
       window.removeEventListener("pointerup", onDrawUp);
 
-      setLiveStroke((finalStroke) => {
-        if (finalStroke && finalStroke.points.length > 0 && onAddDrawingStroke) {
-          onAddDrawingStroke(finalStroke);
-        }
-        return null;
-      });
+      if (!isEraser) {
+        setLiveStroke((finalStroke) => {
+          if (finalStroke && finalStroke.points.length > 0 && onAddDrawingStroke) {
+            onAddDrawingStroke(finalStroke);
+          }
+          return null;
+        });
+      }
     };
 
     window.addEventListener("pointermove", onDrawMove);
@@ -443,6 +451,20 @@ export function LivePreviewCanvas({
           ref={stageRef}
           id="virtual-1080p-stage"
           onPointerDown={handleStagePointerDown}
+          onPointerMove={(e) => {
+            if (isDrawingModeActive && activeDrawingTool === "eraser" && stageRef.current) {
+              const rect = stageRef.current.getBoundingClientRect();
+              setEraserPos({
+                x: Math.round((e.clientX - rect.left) / stageScale),
+                y: Math.round((e.clientY - rect.top) / stageScale),
+              });
+            }
+          }}
+          onPointerLeave={() => {
+            if (isDrawingModeActive) {
+              setEraserPos(null);
+            }
+          }}
           onClick={(e) => {
             if (e.target === e.currentTarget && !isDrawingModeActive) {
               onSelectLayer(null);
@@ -496,7 +518,7 @@ export function LivePreviewCanvas({
                   e.stopPropagation();
                   onSelectLayer(layer.id);
                 }}
-                className={`absolute transform -translate-x-1/2 -translate-y-1/2 will-change-transform ${
+                className={`absolute will-change-transform ${
                   isDrawingModeActive
                     ? "cursor-crosshair pointer-events-none"
                     : "cursor-grab active:cursor-grabbing pointer-events-auto"
@@ -689,14 +711,28 @@ export function LivePreviewCanvas({
                 if (stroke.points.length === 1) {
                   const p = stroke.points[0];
                   return (
-                    <circle
-                      key={stroke.id}
-                      cx={p.x}
-                      cy={p.y}
-                      r={stroke.width / 2}
-                      fill={stroke.color}
-                      opacity={stroke.opacity}
-                    />
+                    <g key={stroke.id}>
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={stroke.width / 2}
+                        fill={stroke.color}
+                        opacity={stroke.opacity}
+                      />
+                      {isDrawingModeActive && activeDrawingTool === "eraser" && (
+                        <circle
+                          cx={p.x}
+                          cy={p.y}
+                          r={Math.max(24, stroke.width)}
+                          fill="transparent"
+                          className="cursor-pointer pointer-events-auto"
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            onEraseStrokeId?.(stroke.id);
+                          }}
+                        />
+                      )}
+                    </g>
                   );
                 }
                 const d = stroke.points.reduce(
@@ -704,16 +740,32 @@ export function LivePreviewCanvas({
                   ""
                 );
                 return (
-                  <path
-                    key={stroke.id}
-                    d={d}
-                    fill="none"
-                    stroke={stroke.color}
-                    strokeWidth={stroke.width}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    opacity={stroke.opacity}
-                  />
+                  <g key={stroke.id}>
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={stroke.color}
+                      strokeWidth={stroke.width}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      opacity={stroke.opacity}
+                    />
+                    {isDrawingModeActive && activeDrawingTool === "eraser" && (
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="transparent"
+                        strokeWidth={Math.max(40, stroke.width * 2.5)}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="cursor-pointer pointer-events-auto"
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          onEraseStrokeId?.(stroke.id);
+                        }}
+                      />
+                    )}
+                  </g>
                 );
               })}
 
@@ -745,6 +797,20 @@ export function LivePreviewCanvas({
                 </>
               )}
             </svg>
+          )}
+
+          {/* Visual Circular Eraser Cursor Ring following cursor in 1920x1080 stage */}
+          {isDrawingModeActive && activeDrawingTool === "eraser" && eraserPos && (
+            <div
+              style={{
+                left: `${eraserPos.x}px`,
+                top: `${eraserPos.y}px`,
+                width: `${Math.max(32, (strokeWidth || 8) * 3) * 2}px`,
+                height: `${Math.max(32, (strokeWidth || 8) * 3) * 2}px`,
+                transform: "translate(-50%, -50%)",
+              }}
+              className="absolute rounded-full border-2 border-rose-400 bg-rose-500/25 pointer-events-none z-50 shadow-lg ring-1 ring-white/60"
+            />
           )}
 
           {/* Empty state inside 1920x1080 stage */}

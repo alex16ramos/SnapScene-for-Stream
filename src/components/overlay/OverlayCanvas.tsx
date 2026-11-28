@@ -110,7 +110,11 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
 
     // 2. Realtime Channel Subscription
     const channel = supabase
-      .channel(`obs-overlay-${cleanRoom}`)
+      .channel(`obs-overlay-${cleanRoom}`, {
+        config: {
+          broadcast: { self: false },
+        },
+      })
       .on(
         "postgres_changes",
         {
@@ -227,7 +231,7 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
           return (
             <div
               key={layer.id || index}
-              className="absolute transform -translate-x-1/2 -translate-y-1/2 will-change-transform"
+              className="absolute will-change-transform"
               style={{
                 left: `${(layer.pos_x / 100) * 1920}px`,
                 top: `${(layer.pos_y / 100) * 1080}px`,
