@@ -171,11 +171,32 @@ export function normalizeDrawing(d: any): DrawingLayer {
     return DEFAULT_DRAWING_LAYER;
   }
 
+  const seenIds = new Set<string>();
+
   return {
     is_visible: d.is_visible !== false,
     opacity: typeof d.opacity === "number" && !isNaN(d.opacity) ? d.opacity : 1.0,
     strokes: Array.isArray(d.strokes)
-      ? d.strokes.filter((s: any) => s && Array.isArray(s.points) && s.points.length > 0)
+      ? d.strokes
+          .filter((s: any) => s && Array.isArray(s.points) && s.points.length > 0)
+          .map((s: any, idx: number) => {
+            let strokeId = s.id && typeof s.id === "string" ? s.id : `stroke-${idx}-${Date.now()}`;
+            if (seenIds.has(strokeId)) {
+              strokeId = `${strokeId}-${idx}-${Math.random().toString(36).substring(2, 6)}`;
+            }
+            seenIds.add(strokeId);
+            return {
+              id: strokeId,
+              tool: s.tool || "pencil",
+              points: s.points.map((pt: any) => ({
+                x: typeof pt.x === "number" ? pt.x : Number(pt.x) || 0,
+                y: typeof pt.y === "number" ? pt.y : Number(pt.y) || 0,
+              })),
+              color: s.color || "#EF4444",
+              width: typeof s.width === "number" && !isNaN(s.width) ? s.width : 8,
+              opacity: typeof s.opacity === "number" && !isNaN(s.opacity) ? s.opacity : 1.0,
+            };
+          })
       : [],
   };
 }
@@ -323,7 +344,7 @@ export function distToSegment(
   const dx = x2 - x1;
   const dy = y2 - y1;
   const lenSq = dx * dx + dy * dy;
-  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  if (lenSq < 1e-4) return Math.hypot(px - x1, py - y1);
   let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
   t = Math.max(0, Math.min(1, t));
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
@@ -339,7 +360,7 @@ export function strokeIntersectsCircle(
   radius: number
 ): boolean {
   if (!stroke.points || stroke.points.length === 0) return false;
-  const effectiveRadius = radius + (stroke.width || 8) / 2;
+  const effectiveRadius = radius + Math.max((stroke.width || 8) / 2, 8) + 6;
 
   // Single dot
   if (stroke.points.length === 1) {
@@ -355,7 +376,13 @@ export function strokeIntersectsCircle(
     }
   }
 
-  // Also check final vertex
-  const last = stroke.points[stroke.points.length - 1];
-  return Math.hypot(last.x - cx, last.y - cy) <= effectiveRadius;
+  // Also check individual vertices
+  for (let i = 0; i < stroke.points.length; i++) {
+    const pt = stroke.points[i];
+    if (Math.hypot(pt.x - cx, pt.y - cy) <= effectiveRadius) {
+      return true;
+    }
+  }
+
+  return false;
 }

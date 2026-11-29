@@ -59,7 +59,16 @@ export function LivePreviewCanvas({
   const [stageScale, setStageScale] = useState<number>(0.5);
   const [isInteracting, setIsInteracting] = useState(false);
   const [liveStroke, setLiveStroke] = useState<DrawingStroke | null>(null);
+  const currentStrokeRef = useRef<DrawingStroke | null>(null);
   const [eraserPos, setEraserPos] = useState<{ x: number; y: number } | null>(null);
+
+  // Clean up any in-progress stroke if drawing mode or active tool changes
+  useEffect(() => {
+    if (!isDrawingModeActive || activeDrawingTool === "eraser") {
+      setLiveStroke(null);
+      currentStrokeRef.current = null;
+    }
+  }, [isDrawingModeActive, activeDrawingTool]);
 
   // Dynamically calculate scale factor to fit 1920x1080 stage inside responsive container
   useEffect(() => {
@@ -365,6 +374,8 @@ export function LivePreviewCanvas({
     let lastEraseY = y;
 
     if (isEraser) {
+      setLiveStroke(null);
+      currentStrokeRef.current = null;
       setEraserPos({ x, y });
       onEraseDrawingAt?.(x, y, eraserRadius);
     } else {
@@ -376,6 +387,7 @@ export function LivePreviewCanvas({
         width: strokeWidth,
         opacity: strokeOpacity,
       };
+      currentStrokeRef.current = newStroke;
       setLiveStroke(newStroke);
     }
 
@@ -400,13 +412,10 @@ export function LivePreviewCanvas({
         lastEraseX = currentX;
         lastEraseY = currentY;
       } else {
-        setLiveStroke((prev) => {
-          if (!prev) return null;
-          return {
-            ...prev,
-            points: [...prev.points, { x: currentX, y: currentY }],
-          };
-        });
+        if (currentStrokeRef.current) {
+          currentStrokeRef.current.points.push({ x: currentX, y: currentY });
+          setLiveStroke({ ...currentStrokeRef.current });
+        }
       }
     };
 
@@ -415,12 +424,12 @@ export function LivePreviewCanvas({
       window.removeEventListener("pointerup", onDrawUp);
 
       if (!isEraser) {
-        setLiveStroke((finalStroke) => {
-          if (finalStroke && finalStroke.points.length > 0 && onAddDrawingStroke) {
-            onAddDrawingStroke(finalStroke);
-          }
-          return null;
-        });
+        const finalStroke = currentStrokeRef.current;
+        currentStrokeRef.current = null;
+        setLiveStroke(null);
+        if (finalStroke && finalStroke.points.length > 0 && onAddDrawingStroke) {
+          onAddDrawingStroke(finalStroke);
+        }
       }
     };
 
@@ -508,10 +517,6 @@ export function LivePreviewCanvas({
               const curX = Math.round((e.clientX - rect.left) / stageScale);
               const curY = Math.round((e.clientY - rect.top) / stageScale);
               setEraserPos({ x: curX, y: curY });
-              if (e.buttons === 1) {
-                const eraserRadius = Math.max(32, (strokeWidth || 8) * 3);
-                onEraseDrawingAt?.(curX, curY, eraserRadius);
-              }
             }
           }}
           onPointerLeave={() => {
@@ -767,13 +772,14 @@ export function LivePreviewCanvas({
                 zIndex: 35,
               }}
             >
-              {drawing.strokes?.map((stroke) => {
+              {drawing.strokes?.map((stroke, idx) => {
                 if (!stroke.points || stroke.points.length === 0) return null;
+                const strokeKey = stroke.id ? `${stroke.id}-${idx}` : `stroke-${idx}`;
                 if (stroke.points.length === 1) {
                   const p = stroke.points[0];
                   return (
                     <circle
-                      key={stroke.id}
+                      key={strokeKey}
                       cx={p.x}
                       cy={p.y}
                       r={stroke.width / 2}
@@ -788,7 +794,7 @@ export function LivePreviewCanvas({
                 );
                 return (
                   <path
-                    key={stroke.id}
+                    key={strokeKey}
                     d={d}
                     fill="none"
                     stroke={stroke.color}

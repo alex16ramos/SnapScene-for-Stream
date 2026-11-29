@@ -165,9 +165,6 @@ export function TextControls({
             <h3 className="text-sm font-bold text-white tracking-wide">
               Cuadros de Texto
             </h3>
-            <p className="text-xs text-slate-400">
-              Personaliza fuentes, colores, sombras y estilos
-            </p>
           </div>
         </div>
 
@@ -180,11 +177,10 @@ export function TextControls({
       <button
         onClick={() => onAddTextLayer()}
         disabled={textLayers.length >= MAX_TEXT_BOXES}
-        className={`w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl font-semibold text-sm transition-all shadow-md ${
-          textLayers.length >= MAX_TEXT_BOXES
-            ? "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60"
-            : "bg-indigo-600 hover:bg-indigo-500 text-white active:scale-98 shadow-indigo-600/20"
-        }`}
+        className={`w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl font-semibold text-sm transition-all shadow-md ${textLayers.length >= MAX_TEXT_BOXES
+          ? "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60"
+          : "bg-indigo-600 hover:bg-indigo-500 text-white active:scale-98 shadow-indigo-600/20"
+          }`}
       >
         <Plus className="w-4 h-4" />
         <span>
@@ -211,11 +207,10 @@ export function TextControls({
                 <div
                   key={layer.id}
                   onClick={() => onSelectLayer(layer.id)}
-                  className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm cursor-pointer transition-all border ${
-                    isSelected
-                      ? "bg-indigo-600/25 border-indigo-500 text-white font-semibold"
-                      : "bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700"
-                  }`}
+                  className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm cursor-pointer transition-all border ${isSelected
+                    ? "bg-indigo-600/25 border-indigo-500 text-white font-semibold"
+                    : "bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700"
+                    }`}
                 >
                   <div className="flex items-center space-x-2 truncate">
                     <span className="w-2 h-2 rounded-full bg-indigo-400 flex-shrink-0" />
@@ -228,11 +223,10 @@ export function TextControls({
                     <button
                       disabled={idx === 0}
                       onClick={(e) => handleMoveLayer(idx, "up", e)}
-                      className={`p-1 rounded transition-colors ${
-                        idx === 0
-                          ? "opacity-20 cursor-not-allowed text-slate-600"
-                          : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
-                      }`}
+                      className={`p-1 rounded transition-colors ${idx === 0
+                        ? "opacity-20 cursor-not-allowed text-slate-600"
+                        : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
+                        }`}
                       title="Superponer al frente"
                     >
                       <ChevronUp className="w-3.5 h-3.5" />
@@ -241,11 +235,10 @@ export function TextControls({
                     <button
                       disabled={idx === textLayers.length - 1}
                       onClick={(e) => handleMoveLayer(idx, "down", e)}
-                      className={`p-1 rounded transition-colors ${
-                        idx === textLayers.length - 1
-                          ? "opacity-20 cursor-not-allowed text-slate-600"
-                          : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
-                      }`}
+                      className={`p-1 rounded transition-colors ${idx === textLayers.length - 1
+                        ? "opacity-20 cursor-not-allowed text-slate-600"
+                        : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
+                        }`}
                       title="Enviar atrás"
                     >
                       <ChevronDown className="w-3.5 h-3.5" />
@@ -256,11 +249,10 @@ export function TextControls({
                         e.stopPropagation();
                         onUpdateLayer(layer.id, { is_visible: !layer.is_visible });
                       }}
-                      className={`p-1 rounded transition-colors ${
-                        layer.is_visible
-                          ? "text-emerald-400 hover:bg-emerald-500/20"
-                          : "text-slate-500 hover:text-slate-300"
-                      }`}
+                      className={`p-1 rounded transition-colors ${layer.is_visible
+                        ? "text-emerald-400 hover:bg-emerald-500/20"
+                        : "text-slate-500 hover:text-slate-300"
+                        }`}
                       title={layer.is_visible ? "Ocultar" : "Mostrar"}
                     >
                       {layer.is_visible ? (
@@ -368,11 +360,10 @@ export function TextControls({
               <button
                 type="button"
                 onClick={() => onUpdateLayer(activeLayer.id, { is_bold: !activeLayer.is_bold })}
-                className={`w-full flex items-center justify-center space-x-1.5 py-1.5 rounded-lg border text-xs font-bold transition-all ${
-                  activeLayer.is_bold
-                    ? "bg-indigo-600 text-white border-indigo-500 shadow"
-                    : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-                }`}
+                className={`w-full flex items-center justify-center space-x-1.5 py-1.5 rounded-lg border text-xs font-bold transition-all ${activeLayer.is_bold
+                  ? "bg-indigo-600 text-white border-indigo-500 shadow"
+                  : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+                  }`}
               >
                 <Bold className="w-3.5 h-3.5" />
                 <span>{activeLayer.is_bold ? "Negrita Activada" : "Normal"}</span>
@@ -386,11 +377,10 @@ export function TextControls({
                 <button
                   type="button"
                   onClick={() => onUpdateLayer(activeLayer.id, { text_align: "left" })}
-                  className={`flex-1 py-1 rounded flex justify-center transition-colors ${
-                    activeLayer.text_align === "left"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-400 hover:text-white"
-                  }`}
+                  className={`flex-1 py-1 rounded flex justify-center transition-colors ${activeLayer.text_align === "left"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-400 hover:text-white"
+                    }`}
                   title="Izquierda"
                 >
                   <AlignLeft className="w-3.5 h-3.5" />
@@ -398,11 +388,10 @@ export function TextControls({
                 <button
                   type="button"
                   onClick={() => onUpdateLayer(activeLayer.id, { text_align: "center" })}
-                  className={`flex-1 py-1 rounded flex justify-center transition-colors ${
-                    activeLayer.text_align === "center" || !activeLayer.text_align
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-400 hover:text-white"
-                  }`}
+                  className={`flex-1 py-1 rounded flex justify-center transition-colors ${activeLayer.text_align === "center" || !activeLayer.text_align
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-400 hover:text-white"
+                    }`}
                   title="Centrado"
                 >
                   <AlignCenter className="w-3.5 h-3.5" />
@@ -410,11 +399,10 @@ export function TextControls({
                 <button
                   type="button"
                   onClick={() => onUpdateLayer(activeLayer.id, { text_align: "right" })}
-                  className={`flex-1 py-1 rounded flex justify-center transition-colors ${
-                    activeLayer.text_align === "right"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-400 hover:text-white"
-                  }`}
+                  className={`flex-1 py-1 rounded flex justify-center transition-colors ${activeLayer.text_align === "right"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-400 hover:text-white"
+                    }`}
                   title="Derecha"
                 >
                   <AlignRight className="w-3.5 h-3.5" />
@@ -564,11 +552,10 @@ export function TextControls({
                   key={bg.label}
                   type="button"
                   onClick={() => onUpdateLayer(activeLayer.id, { bg_color: bg.value })}
-                  className={`py-1 px-1.5 rounded text-[11px] font-semibold border truncate transition-all ${
-                    (activeLayer.bg_color || "transparent") === bg.value
-                      ? "bg-indigo-600 text-white border-indigo-500"
-                      : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-                  }`}
+                  className={`py-1 px-1.5 rounded text-[11px] font-semibold border truncate transition-all ${(activeLayer.bg_color || "transparent") === bg.value
+                    ? "bg-indigo-600 text-white border-indigo-500"
+                    : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+                    }`}
                 >
                   {bg.label}
                 </button>
@@ -593,11 +580,10 @@ export function TextControls({
                   key={opt.value}
                   type="button"
                   onClick={() => onUpdateLayer(activeLayer.id, { auto_hide_seconds: opt.value })}
-                  className={`py-1 text-xs font-semibold rounded border transition-colors ${
-                    (activeLayer.auto_hide_seconds || 0) === opt.value
-                      ? "bg-indigo-600 text-white border-indigo-500"
-                      : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-                  }`}
+                  className={`py-1 text-xs font-semibold rounded border transition-colors ${(activeLayer.auto_hide_seconds || 0) === opt.value
+                    ? "bg-indigo-600 text-white border-indigo-500"
+                    : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+                    }`}
                 >
                   {opt.label}
                 </button>

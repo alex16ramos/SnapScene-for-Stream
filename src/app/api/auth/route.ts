@@ -22,6 +22,9 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanRoom = room.trim().toLowerCase();
+    if (cleanRoom === "demo") {
+      return NextResponse.json({ authenticated: true, has_password: false, room: "demo" });
+    }
     const supabase = createAdminClient();
 
     // 1. Check if room exists in Supabase and has a password
@@ -120,6 +123,9 @@ export async function GET(req: NextRequest) {
     }
 
     const cleanRoom = room.trim().toLowerCase();
+    if (cleanRoom === "demo") {
+      return NextResponse.json({ authenticated: true, has_password: false, room: "demo" });
+    }
     const supabase = createAdminClient();
 
     // Check if room has a password set

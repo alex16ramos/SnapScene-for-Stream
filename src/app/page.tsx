@@ -68,7 +68,7 @@ export default function HomePage() {
 
           <div className="flex items-center space-x-3">
             <Link
-              href={`/control/${cleanRoom}`}
+              href="/control/demo"
               className="text-xs font-semibold px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 transition-colors"
             >
               Demo en Vivo

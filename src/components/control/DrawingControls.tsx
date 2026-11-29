@@ -91,9 +91,6 @@ export function DrawingControls({
             <h3 className="text-sm font-bold text-white tracking-wide">
               Capa de Dibujo en Vivo
             </h3>
-            <p className="text-xs text-slate-400">
-              Traza a mano alzada sobre el lienzo 1920x1080
-            </p>
           </div>
         </div>
 
@@ -213,13 +210,12 @@ export function DrawingControls({
       </div>
 
       {/* 16-Color Palette Grid */}
-      <div className="space-y-2 p-3 bg-slate-950/70 rounded-xl border border-slate-800">
+      <div className="space-y-2.5 p-3 bg-slate-950/70 rounded-xl border border-slate-800">
         <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
           <div className="flex items-center space-x-1.5">
-            <Palette className="w-3.5 h-3.5 text-pink-400" />
-            <span>Paleta de 16 Colores</span>
+            <Palette className="w-4 h-4 text-pink-400" />
           </div>
-          <span className="font-mono text-[11px] text-pink-400 font-bold uppercase">
+          <span className="font-mono text-xs text-pink-400 font-bold uppercase">
             {strokeColor}
           </span>
         </div>
@@ -237,7 +233,7 @@ export function DrawingControls({
                   if (activeTool === "eraser") onChangeTool("pencil");
                 }}
                 style={{ backgroundColor: color.hex }}
-                className={`w-full aspect-square rounded-lg border flex items-center justify-center transition-all ${
+                className={`w-full aspect-square max-w-[32px] mx-auto rounded-md border flex items-center justify-center transition-all ${
                   isSelected
                     ? "border-white ring-2 ring-pink-500 scale-110 shadow-lg z-10"
                     : "border-slate-700/80 hover:scale-105"
@@ -246,7 +242,7 @@ export function DrawingControls({
               >
                 {isSelected && (
                   <Check
-                    className={`w-3.5 h-3.5 ${
+                    className={`w-3 h-3 ${
                       color.hex === "#FFFFFF" || color.hex === "#EAB308" || color.hex === "#84CC16"
                         ? "text-slate-950 font-black"
                         : "text-white font-black"
@@ -259,19 +255,25 @@ export function DrawingControls({
         </div>
 
         {/* Custom Color Picker */}
-        <div className="flex items-center justify-between pt-1 text-xs">
-          <span className="text-slate-400 text-[11px]">Color personalizado:</span>
-          <div className="flex items-center space-x-1.5">
-            <input
-              type="color"
-              value={strokeColor}
-              onChange={(e) => {
-                onChangeColor(e.target.value);
-                if (activeTool === "eraser") onChangeTool("pencil");
-              }}
-              className="w-6 h-6 rounded border border-slate-700 cursor-pointer bg-transparent"
-            />
-            <span className="font-mono text-slate-300 text-[11px] uppercase">
+        <div className="flex items-center justify-between pt-2 border-t border-slate-800/60">
+          <span className="text-slate-300 text-xs font-medium">Color personalizado:</span>
+          <div className="flex items-center space-x-2">
+            <label
+              className="relative flex items-center justify-center w-9 h-9 rounded-xl border-2 border-slate-600 hover:border-pink-500 overflow-hidden cursor-pointer shadow-md transition-all active:scale-95"
+              style={{ backgroundColor: strokeColor }}
+              title="Seleccionar color personalizado"
+            >
+              <input
+                type="color"
+                value={strokeColor}
+                onChange={(e) => {
+                  onChangeColor(e.target.value);
+                  if (activeTool === "eraser") onChangeTool("pencil");
+                }}
+                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+              />
+            </label>
+            <span className="font-mono text-slate-200 text-xs font-bold uppercase tracking-wider">
               {strokeColor}
             </span>
           </div>

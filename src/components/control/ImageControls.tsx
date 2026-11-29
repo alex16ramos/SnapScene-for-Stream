@@ -300,9 +300,6 @@ export function ImageControls({
             <h3 className="text-sm font-bold text-white tracking-wide">
               Imágenes & Capas Simultáneas
             </h3>
-            <p className="text-xs text-slate-400">
-              {layers.filter((l) => l.is_visible).length} activa(s) en OBS
-            </p>
           </div>
         </div>
 

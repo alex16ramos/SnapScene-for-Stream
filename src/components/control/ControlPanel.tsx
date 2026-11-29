@@ -64,6 +64,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
   const channelRef = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const broadcastDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const localDrawingTimeRef = useRef<number>(0);
   const clientIdRef = useRef<string>(
     `mod-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`
   );
@@ -101,7 +102,8 @@ export function ControlPanel({ room }: ControlPanelProps) {
   // 2. Fetch Initial State from API
   const fetchRoomState = useCallback(async () => {
     try {
-      const res = await fetch(`/api/room/${room}`);
+      const isDemo = room.trim().toLowerCase() === "demo";
+      const res = await fetch(`/api/room/${room}${isDemo ? "?reset=true" : ""}`);
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.state) {
@@ -118,6 +120,26 @@ export function ControlPanel({ room }: ControlPanelProps) {
       }
     } catch {
       // Fallback
+    }
+  }, [room]);
+
+  // Demo room automatic cleanup on unload/close
+  useEffect(() => {
+    const cleanRoom = room.trim().toLowerCase();
+    if (cleanRoom === "demo") {
+      const cleanupDemo = () => {
+        if (typeof navigator !== "undefined" && navigator.sendBeacon) {
+          navigator.sendBeacon("/api/room/demo?reset=true");
+        } else {
+          fetch("/api/room/demo", { method: "DELETE", keepalive: true }).catch(() => {});
+        }
+      };
+
+      window.addEventListener("beforeunload", cleanupDemo);
+      return () => {
+        window.removeEventListener("beforeunload", cleanupDemo);
+        cleanupDemo();
+      };
     }
   }, [room]);
 
@@ -163,8 +185,12 @@ export function ControlPanel({ room }: ControlPanelProps) {
             setState(newState);
             const updatedLayers = getLayersFromState(newState);
             setLayers(updatedLayers);
-            const updatedDrawing = getDrawingFromState(newState);
-            setDrawing(updatedDrawing);
+            // Protect local drawing from being overwritten by stale echo
+            if (Date.now() - localDrawingTimeRef.current > 1500) {
+              const updatedDrawing = getDrawingFromState(newState);
+              drawingRef.current = updatedDrawing;
+              setDrawing(updatedDrawing);
+            }
           }
         }
       )
@@ -302,6 +328,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
   // 6. Broadcast & Persist Drawing Layer
   const broadcastAndPersistDrawing = useCallback(
     (newDrawing: DrawingLayer) => {
+      localDrawingTimeRef.current = Date.now();
       drawingRef.current = newDrawing;
       setDrawing(newDrawing);
       const statePayload = serializeLayersToState(layersRef.current, newDrawing);
@@ -770,6 +797,11 @@ export function ControlPanel({ room }: ControlPanelProps) {
               >
                 <PenTool className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate">Dibujo</span>
+                {drawing.strokes.length > 0 && (
+                  <span className="text-[11px] bg-slate-950/60 px-1.5 py-0.2 rounded-full font-mono">
+                    {drawing.strokes.length}
+                  </span>
+                )}
               </button>
 
               <button

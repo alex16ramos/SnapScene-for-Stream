@@ -295,13 +295,14 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
             viewBox="0 0 1920 1080"
             style={{ opacity: drawing.opacity, zIndex: 30 }}
           >
-            {drawing.strokes.map((stroke) => {
+            {drawing.strokes.map((stroke, idx) => {
               if (!stroke.points || stroke.points.length === 0) return null;
+              const strokeKey = stroke.id ? `${stroke.id}-${idx}` : `stroke-${idx}`;
               if (stroke.points.length === 1) {
                 const p = stroke.points[0];
                 return (
                   <circle
-                    key={stroke.id}
+                    key={strokeKey}
                     cx={p.x}
                     cy={p.y}
                     r={stroke.width / 2}
@@ -316,7 +317,7 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
               );
               return (
                 <path
-                  key={stroke.id}
+                  key={strokeKey}
                   d={d}
                   fill="none"
                   stroke={stroke.color}

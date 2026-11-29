@@ -6,7 +6,6 @@ import {
   VolumeX,
   Play,
   Square,
-  Repeat,
   Upload,
   Link as LinkIcon,
   Music,
@@ -172,7 +171,6 @@ export function AudioControls({
         }
 
         onMediaChanged?.();
-        triggerPolyphonicSound(data.url, file.name);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Error al subir archivo";
         setErrorMsg(msg);
@@ -223,8 +221,6 @@ export function AudioControls({
     } else {
       targetName = `Sonido ${savedSounds.length + 1}`;
     }
-
-    triggerPolyphonicSound(targetUrl, targetName);
 
     if (savedSounds.length < MAX_AUDIO_LIMIT) {
       try {
@@ -323,9 +319,6 @@ export function AudioControls({
             <h3 className="text-sm font-bold text-white tracking-wide">
               Botonera Multisonido
             </h3>
-            <p className="text-xs text-slate-400">
-              Varios audios a la vez (máx. 10s)
-            </p>
           </div>
         </div>
 
@@ -373,20 +366,6 @@ export function AudioControls({
           }}
           className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
         />
-
-        <div className="flex items-center justify-end pt-1 border-t border-slate-800/60 text-xs">
-          <button
-            onClick={() => onUpdate({ audio_loop: !state.audio_loop })}
-            className={`flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
-              state.audio_loop
-                ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/40"
-                : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-            }`}
-          >
-            <Repeat className={`w-3.5 h-3.5 ${state.audio_loop ? "text-indigo-400" : ""}`} />
-            <span>Bucle: {state.audio_loop ? "On" : "Off"}</span>
-          </button>
-        </div>
       </div>
 
       {/* Saved Soundboard Buttons (10 max) */}
@@ -396,7 +375,6 @@ export function AudioControls({
             <FolderOpen className="w-4 h-4 text-emerald-400" />
             <span>Botonera ({savedSounds.length}/{MAX_AUDIO_LIMIT})</span>
           </div>
-          <span className="text-xs text-slate-400 font-mono">Clic para reproducir</span>
         </div>
 
         {savedSounds.length > 0 ? (
