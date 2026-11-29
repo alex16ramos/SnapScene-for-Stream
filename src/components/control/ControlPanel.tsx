@@ -330,9 +330,10 @@ export function ControlPanel({ room }: ControlPanelProps) {
           );
           setSelectedLayerId(existing.id);
         } else {
+          const imageLayersCount = prevLayers.filter((l) => l.type !== "text").length;
           const newLayer: OverlayLayer = {
             id: `layer-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-            name: media.name,
+            name: `Imagen ${imageLayersCount + 1}`,
             type: "image",
             image_url: media.url,
             is_visible: true,
@@ -465,14 +466,14 @@ export function ControlPanel({ room }: ControlPanelProps) {
   // 8. Drawing Handlers
   const handleAddDrawingStroke = useCallback(
     (stroke: DrawingStroke) => {
-      setDrawing((prev) => {
-        const updated = {
-          ...prev,
-          strokes: [...prev.strokes, stroke],
-        };
-        broadcastAndPersistDrawing(updated);
-        return updated;
-      });
+      const current = drawingRef.current;
+      const updated: DrawingLayer = {
+        ...current,
+        strokes: [...(current.strokes || []), stroke],
+      };
+      drawingRef.current = updated;
+      setDrawing(updated);
+      broadcastAndPersistDrawing(updated);
     },
     [broadcastAndPersistDrawing]
   );
@@ -513,32 +514,38 @@ export function ControlPanel({ room }: ControlPanelProps) {
   );
 
   const handleUndoStroke = useCallback(() => {
-    setDrawing((prev) => {
-      if (prev.strokes.length === 0) return prev;
-      const updated = {
-        ...prev,
-        strokes: prev.strokes.slice(0, -1),
-      };
-      broadcastAndPersistDrawing(updated);
-      return updated;
-    });
+    const current = drawingRef.current;
+    if (!current.strokes || current.strokes.length === 0) return;
+    const updated: DrawingLayer = {
+      ...current,
+      strokes: current.strokes.slice(0, -1),
+    };
+    drawingRef.current = updated;
+    setDrawing(updated);
+    broadcastAndPersistDrawing(updated);
   }, [broadcastAndPersistDrawing]);
 
   const handleClearDrawing = useCallback(() => {
+    const current = drawingRef.current;
     const updated: DrawingLayer = {
-      ...drawing,
+      ...current,
       strokes: [],
     };
+    drawingRef.current = updated;
+    setDrawing(updated);
     broadcastAndPersistDrawing(updated);
-  }, [drawing, broadcastAndPersistDrawing]);
+  }, [broadcastAndPersistDrawing]);
 
   const handleToggleDrawingVisibility = useCallback(() => {
+    const current = drawingRef.current;
     const updated: DrawingLayer = {
-      ...drawing,
-      is_visible: !drawing.is_visible,
+      ...current,
+      is_visible: !current.is_visible,
     };
+    drawingRef.current = updated;
+    setDrawing(updated);
     broadcastAndPersistDrawing(updated);
-  }, [drawing, broadcastAndPersistDrawing]);
+  }, [broadcastAndPersistDrawing]);
 
   // 9. Audio triggers & updates
   const handleUpdate = useCallback(

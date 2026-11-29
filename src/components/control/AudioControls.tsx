@@ -372,12 +372,7 @@ export function AudioControls({
           className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
         />
 
-        <div className="flex items-center justify-between pt-1 border-t border-slate-800/60 text-[10px]">
-          <span className="text-slate-400 flex items-center space-x-1">
-            <Clock className="w-3 h-3 text-indigo-400" />
-            <span>Polifonía activa</span>
-          </span>
-
+        <div className="flex items-center justify-end pt-1 border-t border-slate-800/60 text-[10px]">
           <button
             onClick={() => onUpdate({ audio_loop: !state.audio_loop })}
             className={`flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-medium border transition-colors ${

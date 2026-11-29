@@ -326,16 +326,12 @@ export function ImageControls({
               <Layers className="w-3 h-3" />
               <span>Capas en Pantalla ({layers.length})</span>
             </span>
-            <span className="text-[10px] text-slate-500 font-mono">Arriba = Al frente</span>
           </div>
 
           <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
             {layers.map((layer, idx) => {
               const isSelected = activeLayer?.id === layer.id;
-              const cleanName =
-                !layer.name || layer.name.toLowerCase().includes("capa principal")
-                  ? extractMediaName(layer.image_url, `Imagen ${idx + 1}`)
-                  : layer.name;
+              const cleanName = `Imagen ${idx + 1}`;
 
               return (
                 <div

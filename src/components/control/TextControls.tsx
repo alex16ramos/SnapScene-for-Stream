@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Type,
   Plus,
@@ -84,6 +84,58 @@ export function TextControls({
 }: TextControlsProps) {
   const textLayers = layers.filter((l) => l.type === "text");
   const activeLayer = layers.find((l) => l.id === selectedLayerId && l.type === "text") || null;
+
+  // Local state for smooth, zero-latency typing with 2s debounce to overlay
+  const [localText, setLocalText] = useState<string>(activeLayer?.text || "");
+  const [isPendingSync, setIsPendingSync] = useState(false);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastActiveLayerIdRef = useRef<string | null>(activeLayer?.id || null);
+
+  // Sync local text when switching layers or when activeLayer changes from outside
+  useEffect(() => {
+    if (activeLayer) {
+      if (lastActiveLayerIdRef.current !== activeLayer.id) {
+        if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+        setLocalText(activeLayer.text || "");
+        setIsPendingSync(false);
+        lastActiveLayerIdRef.current = activeLayer.id;
+      } else if (!isPendingSync && activeLayer.text !== localText) {
+        setLocalText(activeLayer.text || "");
+      }
+    } else {
+      lastActiveLayerIdRef.current = null;
+    }
+  }, [activeLayer?.id, activeLayer?.text, isPendingSync, localText]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
+  }, []);
+
+  const handleTextChange = (newVal: string) => {
+    setLocalText(newVal);
+    if (!activeLayer) return;
+
+    setIsPendingSync(true);
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+
+    debounceTimerRef.current = setTimeout(() => {
+      onUpdateLayer(activeLayer.id, { text: newVal });
+      setIsPendingSync(false);
+    }, 2000); // 2 seconds debounce as requested
+  };
+
+  const handleTextBlur = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    if (activeLayer && isPendingSync) {
+      onUpdateLayer(activeLayer.id, { text: localText });
+      setIsPendingSync(false);
+    }
+  };
 
   const handleMoveLayer = (idx: number, direction: "up" | "down", e: React.MouseEvent) => {
     e.stopPropagation();
@@ -265,13 +317,23 @@ export function TextControls({
 
           {/* Text Content Input */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-300">
-              Contenido del Texto
-            </label>
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+              <label>Contenido del Texto</label>
+              {isPendingSync ? (
+                <span className="text-[10px] text-amber-400 font-mono flex items-center space-x-1 animate-pulse">
+                  <span>Actualizando en 2s...</span>
+                </span>
+              ) : (
+                <span className="text-[10px] text-slate-500 font-mono">
+                  Sincronizado
+                </span>
+              )}
+            </div>
             <textarea
               rows={2}
-              value={activeLayer.text || ""}
-              onChange={(e) => onUpdateLayer(activeLayer.id, { text: e.target.value })}
+              value={localText}
+              onChange={(e) => handleTextChange(e.target.value)}
+              onBlur={handleTextBlur}
               placeholder="Escribe el texto a mostrar en el directo..."
               className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-none font-medium"
             />
@@ -367,12 +429,15 @@ export function TextControls({
             <input
               type="range"
               min="16"
-              max="140"
+              max="180"
               step="2"
               value={activeLayer.font_size || 48}
               onChange={(e) => {
                 const val = parseInt(e.target.value, 10);
-                onUpdateLayer(activeLayer.id, { font_size: isNaN(val) ? 48 : val });
+                onUpdateLayer(activeLayer.id, {
+                  font_size: isNaN(val) ? 48 : val,
+                  scale: 1.0,
+                });
               }}
               className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
             />

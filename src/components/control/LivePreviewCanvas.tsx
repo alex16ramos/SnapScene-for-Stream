@@ -149,6 +149,8 @@ export function LivePreviewCanvas({
     const startScale = Math.max(0.01, layer.scale || 1.0);
     const startWidthPercent = Math.max(1, (contentRect.width / containerRect.width) * 100);
     const startHeightPercent = Math.max(1, (contentRect.height / containerRect.height) * 100);
+    const isTextLayer = layer.type === "text";
+    const startFontSize = layer.font_size || 48;
 
     const onPointerMove = (moveEvent: PointerEvent) => {
       const deltaClientX = moveEvent.clientX - startX;
@@ -165,6 +167,36 @@ export function LivePreviewCanvas({
       const ratioX = factorX / startWidthPercent;
       const ratioY = factorY / startHeightPercent;
       const avgRatio = (ratioX + ratioY) / 2;
+
+      // For text layers: directly link box resize to font_size (scale remains 1.0)
+      if (isTextLayer) {
+        let newFontSize = Math.round(startFontSize * (1 + avgRatio));
+        newFontSize = Math.max(16, Math.min(180, newFontSize));
+
+        const actualMultiplier = newFontSize / startFontSize;
+        const actualDeltaW = (actualMultiplier - 1) * startWidthPercent;
+        const actualDeltaH = (actualMultiplier - 1) * startHeightPercent;
+
+        const deltaXCenter = corner.includes("right") ? actualDeltaW / 2 : -actualDeltaW / 2;
+        const deltaYCenter = corner.includes("bottom") ? actualDeltaH / 2 : -actualDeltaH / 2;
+
+        const newPosX = Math.max(
+          0,
+          Math.min(100, Math.round((startPosX + deltaXCenter) * 10) / 10)
+        );
+        const newPosY = Math.max(
+          0,
+          Math.min(100, Math.round((startPosY + deltaYCenter) * 10) / 10)
+        );
+
+        onUpdateLayer(layer.id, {
+          font_size: newFontSize,
+          scale: 1.0,
+          pos_x: newPosX,
+          pos_y: newPosY,
+        });
+        return;
+      }
 
       let newScale = startScale * (1 + avgRatio);
       newScale = Math.max(0.1, Math.min(4.0, Math.round(newScale * 20) / 20));
@@ -329,6 +361,9 @@ export function LivePreviewCanvas({
     const isEraser = activeDrawingTool === "eraser";
     const eraserRadius = Math.max(32, (strokeWidth || 8) * 3);
 
+    let lastEraseX = x;
+    let lastEraseY = y;
+
     if (isEraser) {
       setEraserPos({ x, y });
       onEraseDrawingAt?.(x, y, eraserRadius);
@@ -352,7 +387,18 @@ export function LivePreviewCanvas({
 
       if (isEraser) {
         setEraserPos({ x: currentX, y: currentY });
-        onEraseDrawingAt?.(currentX, currentY, eraserRadius);
+        // Interpolate along the drag line so no strokes are skipped during rapid mouse moves
+        const dx = currentX - lastEraseX;
+        const dy = currentY - lastEraseY;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.max(1, Math.ceil(dist / 14));
+        for (let s = 1; s <= steps; s++) {
+          const ix = Math.round(lastEraseX + (dx * s) / steps);
+          const iy = Math.round(lastEraseY + (dy * s) / steps);
+          onEraseDrawingAt?.(ix, iy, eraserRadius);
+        }
+        lastEraseX = currentX;
+        lastEraseY = currentY;
       } else {
         setLiveStroke((prev) => {
           if (!prev) return null;
@@ -459,10 +505,13 @@ export function LivePreviewCanvas({
           onPointerMove={(e) => {
             if (isDrawingModeActive && activeDrawingTool === "eraser" && stageRef.current) {
               const rect = stageRef.current.getBoundingClientRect();
-              setEraserPos({
-                x: Math.round((e.clientX - rect.left) / stageScale),
-                y: Math.round((e.clientY - rect.top) / stageScale),
-              });
+              const curX = Math.round((e.clientX - rect.left) / stageScale);
+              const curY = Math.round((e.clientY - rect.top) / stageScale);
+              setEraserPos({ x: curX, y: curY });
+              if (e.buttons === 1) {
+                const eraserRadius = Math.max(32, (strokeWidth || 8) * 3);
+                onEraseDrawingAt?.(curX, curY, eraserRadius);
+              }
             }
           }}
           onPointerLeave={() => {
@@ -723,28 +772,14 @@ export function LivePreviewCanvas({
                 if (stroke.points.length === 1) {
                   const p = stroke.points[0];
                   return (
-                    <g key={stroke.id}>
-                      <circle
-                        cx={p.x}
-                        cy={p.y}
-                        r={stroke.width / 2}
-                        fill={stroke.color}
-                        opacity={stroke.opacity}
-                      />
-                      {isDrawingModeActive && activeDrawingTool === "eraser" && (
-                        <circle
-                          cx={p.x}
-                          cy={p.y}
-                          r={Math.max(24, stroke.width)}
-                          fill="transparent"
-                          className="cursor-pointer pointer-events-auto"
-                          onPointerDown={(e) => {
-                            e.stopPropagation();
-                            onEraseStrokeId?.(stroke.id);
-                          }}
-                        />
-                      )}
-                    </g>
+                    <circle
+                      key={stroke.id}
+                      cx={p.x}
+                      cy={p.y}
+                      r={stroke.width / 2}
+                      fill={stroke.color}
+                      opacity={stroke.opacity}
+                    />
                   );
                 }
                 const d = stroke.points.reduce(
@@ -752,32 +787,16 @@ export function LivePreviewCanvas({
                   ""
                 );
                 return (
-                  <g key={stroke.id}>
-                    <path
-                      d={d}
-                      fill="none"
-                      stroke={stroke.color}
-                      strokeWidth={stroke.width}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      opacity={stroke.opacity}
-                    />
-                    {isDrawingModeActive && activeDrawingTool === "eraser" && (
-                      <path
-                        d={d}
-                        fill="none"
-                        stroke="transparent"
-                        strokeWidth={Math.max(40, stroke.width * 2.5)}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="cursor-pointer pointer-events-auto"
-                        onPointerDown={(e) => {
-                          e.stopPropagation();
-                          onEraseStrokeId?.(stroke.id);
-                        }}
-                      />
-                    )}
-                  </g>
+                  <path
+                    key={stroke.id}
+                    d={d}
+                    fill="none"
+                    stroke={stroke.color}
+                    strokeWidth={stroke.width}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    opacity={stroke.opacity}
+                  />
                 );
               })}
 
@@ -862,14 +881,24 @@ export function LivePreviewCanvas({
                 </>
               ) : (
                 <span>
-                  {selectedLayer.name?.toLowerCase().includes("capa principal")
-                    ? extractMediaName(selectedLayer.image_url, "Imagen")
-                    : selectedLayer.name}
+                  {(() => {
+                    const imgLayers = layers.filter((l) => l.type !== "text");
+                    const imgIdx = imgLayers.findIndex((l) => l.id === selectedLayer.id);
+                    return `Imagen ${imgIdx >= 0 ? imgIdx + 1 : 1}`;
+                  })()}
                 </span>
               )}
             </span>
             <span className="font-mono text-indigo-400 text-xs">
-              X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • Ancho: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_x ?? 1.0)).toFixed(2)}x • Alto: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_y ?? 1.0)).toFixed(2)}x
+              {selectedLayer.type === "text" ? (
+                <>
+                  X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • Fuente: {selectedLayer.font_size || 48}px
+                </>
+              ) : (
+                <>
+                  X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • Ancho: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_x ?? 1.0)).toFixed(2)}x • Alto: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_y ?? 1.0)).toFixed(2)}x
+                </>
+              )}
             </span>
           </div>
 
