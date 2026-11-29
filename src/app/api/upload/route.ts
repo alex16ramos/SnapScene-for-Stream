@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyRoomToken } from "@/lib/auth";
 
 const MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB
-const MAX_AUDIO_SIZE_BYTES = 3 * 1024 * 1024; // 3 MB
+const MAX_AUDIO_SIZE_BYTES = 512 * 1024; // 0.5 MB (512 KB)
 const MAX_ITEMS_PER_TYPE = 10;
 
 export async function POST(req: NextRequest) {
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          message: `El audio supera el peso máximo permitido de 3 MB (${(file.size / 1024 / 1024).toFixed(1)} MB)`,
+          message: `El audio supera el peso máximo permitido de 0.5 MB (500 KB) (${Math.round(file.size / 1024)} KB)`,
         },
         { status: 400 }
       );

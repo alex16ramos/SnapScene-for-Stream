@@ -63,9 +63,18 @@ export function ControlPanel({ room }: ControlPanelProps) {
 
   const channelRef = useRef<ReturnType<ReturnType<typeof createClient>["channel"]> | null>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const broadcastDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const clientIdRef = useRef<string>(
     `mod-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`
   );
+
+  useEffect(() => {
+    return () => {
+      if (broadcastDebounceTimerRef.current) {
+        clearTimeout(broadcastDebounceTimerRef.current);
+      }
+    };
+  }, []);
 
   // 1. Check Authentication on Mount
   useEffect(() => {
@@ -400,13 +409,50 @@ export function ControlPanel({ room }: ControlPanelProps) {
     [broadcastAndPersistLayers]
   );
 
+  // Auto-switch tabs when selecting an item on the canvas overlay
+  const handleSelectLayer = useCallback(
+    (layerId: string | null) => {
+      setSelectedLayerId(layerId);
+      if (!layerId) return;
+      const targetLayer = layersRef.current.find((l) => l.id === layerId);
+      if (targetLayer) {
+        if (targetLayer.type === "text") {
+          setActiveTab("text");
+          setIsDrawingModeActive(false);
+        } else {
+          setActiveTab("images");
+          setIsDrawingModeActive(false);
+        }
+      }
+    },
+    []
+  );
+
   const handleUpdateLayer = useCallback(
-    (layerId: string, partial: Partial<OverlayLayer>) => {
+    (layerId: string, partial: Partial<OverlayLayer>, immediate = false) => {
       setLayers((prevLayers) => {
         const updated = prevLayers.map((l) =>
           l.id === layerId ? { ...l, ...partial } : l
         );
-        broadcastAndPersistLayers(updated);
+
+        // For text changes: live preview in canvas is updated immediately via setLayers!
+        // Debounce broadcasting to OBS source & Supabase by 2 seconds
+        if (partial.text !== undefined && !immediate) {
+          if (broadcastDebounceTimerRef.current) {
+            clearTimeout(broadcastDebounceTimerRef.current);
+          }
+          broadcastDebounceTimerRef.current = setTimeout(() => {
+            broadcastAndPersistLayers(updated);
+            broadcastDebounceTimerRef.current = null;
+          }, 2000);
+        } else {
+          if (broadcastDebounceTimerRef.current) {
+            clearTimeout(broadcastDebounceTimerRef.current);
+            broadcastDebounceTimerRef.current = null;
+          }
+          broadcastAndPersistLayers(updated);
+        }
+
         return updated;
       });
     },
@@ -679,11 +725,10 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("images");
                   setIsDrawingModeActive(false);
                 }}
-                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${
-                  activeTab === "images"
+                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${activeTab === "images"
                     ? "bg-indigo-600 text-white shadow-md font-bold"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-                }`}
+                  }`}
               >
                 <ImageIcon className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate">Imágenes</span>
@@ -699,11 +744,10 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("text");
                   setIsDrawingModeActive(false);
                 }}
-                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${
-                  activeTab === "text"
+                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${activeTab === "text"
                     ? "bg-indigo-600 text-white shadow-md font-bold"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-                }`}
+                  }`}
               >
                 <Type className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate">Textos</span>
@@ -719,11 +763,10 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("drawing");
                   setIsDrawingModeActive(true);
                 }}
-                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${
-                  activeTab === "drawing"
+                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${activeTab === "drawing"
                     ? "bg-pink-600 text-white shadow-md font-bold"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-                }`}
+                  }`}
               >
                 <PenTool className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate">Dibujo</span>
@@ -734,11 +777,10 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("audio");
                   setIsDrawingModeActive(false);
                 }}
-                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${
-                  activeTab === "audio"
+                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${activeTab === "audio"
                     ? "bg-emerald-600 text-white shadow-md font-bold"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-                }`}
+                  }`}
               >
                 <Music className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate">Sonidos</span>
@@ -829,7 +871,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
               strokeColor={strokeColor}
               strokeWidth={strokeWidth}
               strokeOpacity={strokeOpacity}
-              onSelectLayer={setSelectedLayerId}
+              onSelectLayer={handleSelectLayer}
               onUpdateLayer={handleUpdateLayer}
               onQuickPosition={handleQuickPosition}
               onVisibilityToggle={handleVisibilityToggle}

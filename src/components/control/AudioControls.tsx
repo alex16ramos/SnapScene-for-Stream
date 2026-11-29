@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { OverlayState, MediaItem, SoundTrigger } from "@/types";
-import { extractMediaName } from "@/lib/utils";
+import { extractMediaName, cleanSoundTitle } from "@/lib/utils";
 
 interface AudioControlsProps {
   room: string;
@@ -37,7 +37,7 @@ interface AudioControlsProps {
 
 const MAX_AUDIO_LIMIT = 10;
 const MAX_AUDIO_DURATION_SECONDS = 10.5; // Max 10s audio duration
-const MAX_AUDIO_SIZE_BYTES = 3 * 1024 * 1024; // 3 MB
+const MAX_AUDIO_SIZE_BYTES = 512 * 1024; // 0.5 MB (512 KB)
 
 const DEFAULT_PRESET_SOUNDS = [
   {
@@ -124,8 +124,8 @@ export function AudioControls({
     }
 
     if (file.size > MAX_AUDIO_SIZE_BYTES) {
-      const sizeMB = (file.size / 1024 / 1024).toFixed(1);
-      setErrorMsg(`El audio pesa ${sizeMB} MB. El máximo es de 3 MB.`);
+      const sizeKB = Math.round(file.size / 1024);
+      setErrorMsg(`El audio pesa ${sizeKB} KB. El máximo permitido es de 0.5 MB (500 KB).`);
       return;
     }
 
@@ -209,7 +209,7 @@ export function AudioControls({
           if (data.success && data.url) {
             targetUrl = data.url;
             if (!targetName && data.name) {
-              targetName = data.name;
+              targetName = cleanSoundTitle(data.name);
             }
           }
         }
@@ -218,7 +218,9 @@ export function AudioControls({
       }
     }
 
-    if (!targetName) {
+    if (targetName) {
+      targetName = cleanSoundTitle(targetName);
+    } else {
       targetName = `Sonido ${savedSounds.length + 1}`;
     }
 
@@ -318,10 +320,10 @@ export function AudioControls({
             <Music className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-xs font-bold text-white tracking-wide">
+            <h3 className="text-sm font-bold text-white tracking-wide">
               Botonera Multisonido
             </h3>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-slate-400">
               Varios audios a la vez (máx. 10s)
             </p>
           </div>
@@ -338,7 +340,7 @@ export function AudioControls({
       </div>
 
       {errorMsg && (
-        <div className="flex items-center space-x-1.5 text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/25 p-2 rounded-lg">
+        <div className="flex items-center space-x-1.5 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/25 p-2 rounded-lg">
           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -346,7 +348,7 @@ export function AudioControls({
 
       {/* Volume Slider & Loop Toggle */}
       <div className="space-y-2 p-2.5 bg-slate-950/70 rounded-xl border border-slate-800">
-        <div className="flex justify-between items-center text-[11px] font-medium">
+        <div className="flex justify-between items-center text-xs font-semibold">
           <span className="flex items-center space-x-1 text-slate-300">
             {state.audio_volume === 0 ? (
               <VolumeX className="w-3.5 h-3.5 text-slate-500" />
@@ -372,16 +374,16 @@ export function AudioControls({
           className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
         />
 
-        <div className="flex items-center justify-end pt-1 border-t border-slate-800/60 text-[10px]">
+        <div className="flex items-center justify-end pt-1 border-t border-slate-800/60 text-xs">
           <button
             onClick={() => onUpdate({ audio_loop: !state.audio_loop })}
-            className={`flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-medium border transition-colors ${
+            className={`flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
               state.audio_loop
                 ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/40"
-                : "bg-slate-900 text-slate-400 border-slate-800"
+                : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
             }`}
           >
-            <Repeat className={`w-3 h-3 ${state.audio_loop ? "text-indigo-400" : ""}`} />
+            <Repeat className={`w-3.5 h-3.5 ${state.audio_loop ? "text-indigo-400" : ""}`} />
             <span>Bucle: {state.audio_loop ? "On" : "Off"}</span>
           </button>
         </div>
@@ -394,7 +396,7 @@ export function AudioControls({
             <FolderOpen className="w-4 h-4 text-emerald-400" />
             <span>Botonera ({savedSounds.length}/{MAX_AUDIO_LIMIT})</span>
           </div>
-          <span className="text-xs text-slate-500 font-mono">Clic para reproducir</span>
+          <span className="text-xs text-slate-400 font-mono">Clic para reproducir</span>
         </div>
 
         {savedSounds.length > 0 ? (
@@ -483,7 +485,7 @@ export function AudioControls({
 
       {/* Preset Sounds */}
       <div>
-        <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-400 mb-1.5">
+        <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-300 mb-1.5">
           <Zap className="w-3.5 h-3.5 text-amber-400" />
           <span>Presets Rápidos:</span>
         </div>
@@ -529,8 +531,8 @@ export function AudioControls({
             }`}
           >
             <Upload className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="text-[11px]">
-              {isUploading ? "Subiendo..." : "Subir audio (máx. 10s y 3 MB)"}
+            <span className="text-xs font-semibold text-slate-200">
+              {isUploading ? "Subiendo..." : "Subir audio (máx. 10s y 0.5 MB)"}
             </span>
           </button>
         </div>
@@ -538,10 +540,10 @@ export function AudioControls({
         {/* MyInstants Recommendation Banner */}
         <div className="flex items-center justify-between p-2 bg-gradient-to-r from-emerald-950/40 via-teal-950/30 to-slate-900 border border-emerald-500/30 rounded-xl text-xs">
           <div className="flex items-center space-x-2 truncate">
-            <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 shadow-sm tracking-wider">
+            <span className="text-xs font-black px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 shadow-sm tracking-wider">
               MYINSTANTS
             </span>
-            <span className="text-[11px] text-slate-300 truncate">
+            <span className="text-xs text-slate-300 truncate">
               Pega cualquier link de botón de MyInstants
             </span>
           </div>
@@ -549,7 +551,7 @@ export function AudioControls({
             href="https://www.myinstants.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center space-x-1 text-[10px] font-bold text-emerald-300 hover:text-white px-2 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 transition-colors flex-shrink-0"
+            className="flex items-center space-x-1 text-xs font-bold text-emerald-300 hover:text-white px-2 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 transition-colors flex-shrink-0"
           >
             <span>Buscar Sonidos</span>
             <ExternalLink className="w-2.5 h-2.5" />

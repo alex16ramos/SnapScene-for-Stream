@@ -239,6 +239,7 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
                 transform: `translate(-50%, -50%) scale(${sx}, ${sy})`,
                 transformOrigin: "center center",
                 zIndex: layer.z_index || index + 1,
+                width: "max-content",
               }}
             >
               {layer.type === "text" ? (
@@ -260,8 +261,7 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
                         : "4px 8px",
                     borderRadius: "8px",
                     whiteSpace: "pre-wrap",
-                    wordBreak: "break-word",
-                    maxWidth: "1800px",
+                    width: "max-content",
                     display: "inline-block",
                   }}
                   className="select-none drop-shadow-2xl"

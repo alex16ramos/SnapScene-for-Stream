@@ -86,6 +86,21 @@ export function parseGiphyUrl(inputUrl: string): string {
 }
 
 /**
+ * Cleans sound names by stripping unwanted MyInstants suffixes and metadata.
+ */
+export function cleanSoundTitle(rawName: string): string {
+  if (!rawName) return "";
+  return rawName
+    .replace(/:\s*bot[oó]n\s*de\s*efectos\s*de\s*sonido.*$/i, "")
+    .replace(/\s*-\s*Sound\s*Button.*$/i, "")
+    .replace(/\s*-\s*Bot[oó]n\s*de\s*sonido.*$/i, "")
+    .replace(/\s*\|\s*Myinstants.*$/i, "")
+    .replace(/\s*-\s*Myinstants.*$/i, "")
+    .replace(/\s*Myinstants.*$/i, "")
+    .trim();
+}
+
+/**
  * Normalizes MyInstants audio URLs.
  */
 export function parseMyInstantsUrl(inputUrl: string): string {

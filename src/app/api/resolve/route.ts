@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { parseGiphyUrl, extractMediaName } from "@/lib/utils";
+import { parseGiphyUrl, extractMediaName, cleanSoundTitle } from "@/lib/utils";
 
 export async function POST(req: NextRequest) {
   try {
@@ -56,13 +56,10 @@ export async function POST(req: NextRequest) {
             const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
             let cleanName = "Efecto MyInstants";
             if (titleMatch && titleMatch[1]) {
-              cleanName = titleMatch[1]
-                .replace(/\s*-\s*Sound\s*Button.*/i, "")
-                .replace(/\s*-\s*Myinstants.*/i, "")
-                .trim();
+              cleanName = cleanSoundTitle(titleMatch[1]);
             }
             if (!cleanName || cleanName.length < 2) {
-              cleanName = extractMediaName(mp3Url, "Efecto MyInstants");
+              cleanName = cleanSoundTitle(extractMediaName(mp3Url, "Efecto MyInstants"));
             }
 
             return NextResponse.json({

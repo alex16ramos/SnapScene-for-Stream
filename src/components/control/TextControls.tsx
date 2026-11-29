@@ -26,7 +26,7 @@ interface TextControlsProps {
   selectedLayerId: string | null;
   onSelectLayer: (layerId: string | null) => void;
   onAddTextLayer: (customText?: string) => void;
-  onUpdateLayer: (layerId: string, partial: Partial<OverlayLayer>) => void;
+  onUpdateLayer: (layerId: string, partial: Partial<OverlayLayer>, immediate?: boolean) => void;
   onRemoveLayer: (layerId: string) => void;
   onReorderLayers?: (newLayers: OverlayLayer[]) => void;
 }
@@ -85,17 +85,17 @@ export function TextControls({
   const textLayers = layers.filter((l) => l.type === "text");
   const activeLayer = layers.find((l) => l.id === selectedLayerId && l.type === "text") || null;
 
-  // Local state for smooth, zero-latency typing with 2s debounce to overlay
+  // Local state for smooth typing
   const [localText, setLocalText] = useState<string>(activeLayer?.text || "");
   const [isPendingSync, setIsPendingSync] = useState(false);
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const syncTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastActiveLayerIdRef = useRef<string | null>(activeLayer?.id || null);
 
   // Sync local text when switching layers or when activeLayer changes from outside
   useEffect(() => {
     if (activeLayer) {
       if (lastActiveLayerIdRef.current !== activeLayer.id) {
-        if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+        if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
         setLocalText(activeLayer.text || "");
         setIsPendingSync(false);
         lastActiveLayerIdRef.current = activeLayer.id;
@@ -109,7 +109,7 @@ export function TextControls({
 
   useEffect(() => {
     return () => {
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     };
   }, []);
 
@@ -118,22 +118,25 @@ export function TextControls({
     if (!activeLayer) return;
 
     setIsPendingSync(true);
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-
-    debounceTimerRef.current = setTimeout(() => {
-      onUpdateLayer(activeLayer.id, { text: newVal });
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
       setIsPendingSync(false);
-    }, 2000); // 2 seconds debounce as requested
+    }, 2000);
+
+    // Immediately updates the preview canvas so user sees modifications live.
+    // ControlPanel debounces the broadcast/persist to OBS by 2 seconds.
+    onUpdateLayer(activeLayer.id, { text: newVal });
   };
 
   const handleTextBlur = () => {
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
+    if (syncTimerRef.current) {
+      clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
     }
-    if (activeLayer && isPendingSync) {
-      onUpdateLayer(activeLayer.id, { text: localText });
-      setIsPendingSync(false);
+    setIsPendingSync(false);
+    if (activeLayer) {
+      // Force immediate flush to OBS on blur
+      onUpdateLayer(activeLayer.id, { text: localText }, true);
     }
   };
 
@@ -320,11 +323,11 @@ export function TextControls({
             <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
               <label>Contenido del Texto</label>
               {isPendingSync ? (
-                <span className="text-[10px] text-amber-400 font-mono flex items-center space-x-1 animate-pulse">
+                <span className="text-xs text-amber-400 font-mono flex items-center space-x-1 animate-pulse">
                   <span>Actualizando en 2s...</span>
                 </span>
               ) : (
-                <span className="text-[10px] text-slate-500 font-mono">
+                <span className="text-xs text-slate-500 font-mono">
                   Sincronizado
                 </span>
               )}

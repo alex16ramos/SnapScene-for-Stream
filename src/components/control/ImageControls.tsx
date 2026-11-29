@@ -297,22 +297,22 @@ export function ImageControls({
             <ImageIcon className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-xs font-bold text-white tracking-wide">
+            <h3 className="text-sm font-bold text-white tracking-wide">
               Imágenes & Capas Simultáneas
             </h3>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-slate-400">
               {layers.filter((l) => l.is_visible).length} activa(s) en OBS
             </p>
           </div>
         </div>
 
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-mono">
+        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-mono">
           {savedImages.length}/{MAX_IMAGE_LIMIT}
         </span>
       </div>
 
       {errorMsg && (
-        <div className="flex items-center space-x-1.5 text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/25 p-2 rounded-lg">
+        <div className="flex items-center space-x-1.5 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/25 p-2 rounded-lg">
           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -321,9 +321,9 @@ export function ImageControls({
       {/* Active Layers List on Overlay */}
       {layers.length > 0 && (
         <div className="p-2.5 bg-slate-950/70 rounded-xl border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
             <span className="flex items-center space-x-1 text-indigo-300">
-              <Layers className="w-3 h-3" />
+              <Layers className="w-3.5 h-3.5" />
               <span>Capas en Pantalla ({layers.length})</span>
             </span>
           </div>
@@ -350,7 +350,7 @@ export function ImageControls({
                       alt={cleanName}
                       className="w-5 h-5 object-contain rounded bg-slate-950 flex-shrink-0"
                     />
-                    <span className="truncate text-[11px]">{cleanName}</span>
+                    <span className="truncate text-xs font-medium">{cleanName}</span>
                   </div>
 
                   <div className="flex items-center space-x-0.5 flex-shrink-0">
@@ -433,16 +433,16 @@ export function ImageControls({
             </div>
             <button
               onClick={resetLayerTransforms}
-              className="text-[10px] text-slate-400 hover:text-slate-200 flex items-center space-x-0.5"
+              className="text-xs text-slate-400 hover:text-slate-200 flex items-center space-x-0.5"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
             </button>
           </div>
 
           {/* Opacity Slider (Requested by user) */}
           <div className="space-y-1">
-            <div className="flex justify-between text-[11px] font-medium">
+            <div className="flex justify-between text-xs font-semibold">
               <span className="text-slate-300">Opacidad</span>
               <span className="font-mono text-indigo-400 font-semibold">
                 {Math.round((activeLayer.opacity ?? 1.0) * 100)}%
@@ -464,7 +464,7 @@ export function ImageControls({
 
           {/* Width / Ancho Slider */}
           <div className="space-y-1">
-            <div className="flex justify-between text-[11px] font-medium">
+            <div className="flex justify-between text-xs font-semibold">
               <span className="text-slate-300">Ancho (Horizontal)</span>
               <span className="font-mono text-indigo-400 font-semibold">
                 {((activeLayer.scale_x ?? 1.0) * (activeLayer.scale ?? 1.0)).toFixed(2)}x
@@ -486,7 +486,7 @@ export function ImageControls({
 
           {/* Height / Alto Slider */}
           <div className="space-y-1">
-            <div className="flex justify-between text-[11px] font-medium">
+            <div className="flex justify-between text-xs font-semibold">
               <span className="text-slate-300">Alto (Vertical)</span>
               <span className="font-mono text-indigo-400 font-semibold">
                 {((activeLayer.scale_y ?? 1.0) * (activeLayer.scale ?? 1.0)).toFixed(2)}x
@@ -508,7 +508,7 @@ export function ImageControls({
 
           {/* Proportional Scale Slider */}
           <div className="space-y-1">
-            <div className="flex justify-between text-[11px] font-medium">
+            <div className="flex justify-between text-xs font-semibold">
               <span className="text-slate-300">Escala General</span>
               <span className="font-mono text-indigo-400 font-semibold">
                 {(activeLayer.scale ?? 1.0).toFixed(2)}x
@@ -530,12 +530,12 @@ export function ImageControls({
 
           {/* Auto-Hide Duration Buttons */}
           <div className="pt-1.5 border-t border-slate-800/60">
-            <div className="flex items-center justify-between mb-1.5 text-[11px] text-slate-400">
-              <span className="flex items-center space-x-1">
-                <Clock className="w-3 h-3 text-indigo-400" />
+            <div className="flex items-center justify-between mb-1.5 text-xs text-slate-300">
+              <span className="flex items-center space-x-1 font-semibold">
+                <Clock className="w-3.5 h-3.5 text-indigo-400" />
                 <span>Auto-Ocultar:</span>
               </span>
-              <span className="font-mono text-indigo-400">
+              <span className="font-mono text-indigo-400 font-semibold">
                 {activeLayer.auto_hide_seconds ? `${activeLayer.auto_hide_seconds}s` : "Fijo"}
               </span>
             </div>
@@ -544,7 +544,7 @@ export function ImageControls({
                 <button
                   key={opt.value}
                   onClick={() => onUpdateLayer(activeLayer.id, { auto_hide_seconds: opt.value })}
-                  className={`py-1 text-[10px] font-medium rounded border transition-colors ${
+                  className={`py-1 text-xs font-medium rounded border transition-colors ${
                     (activeLayer.auto_hide_seconds || 0) === opt.value
                       ? "bg-indigo-600 text-white border-indigo-500"
                       : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
@@ -558,7 +558,7 @@ export function ImageControls({
         </div>
       ) : (
         <div className="p-3 bg-slate-950/40 rounded-xl border border-dashed border-slate-800 text-center">
-          <p className="text-[11px] text-slate-500">
+          <p className="text-xs text-slate-400">
             Ninguna capa seleccionada. Haz clic en una imagen para activarla y editar su opacidad/tamaño.
           </p>
         </div>
@@ -731,10 +731,10 @@ export function ImageControls({
         {/* GIPHY Recommendation Banner */}
         <div className="flex items-center justify-between p-2 bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-slate-900 border border-purple-500/30 rounded-xl text-xs">
           <div className="flex items-center space-x-2 truncate">
-            <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-purple-500 text-white shadow-sm tracking-wider">
+            <span className="text-xs font-black px-1.5 py-0.5 rounded bg-purple-500 text-white shadow-sm tracking-wider">
               GIPHY
             </span>
-            <span className="text-[11px] text-slate-300 truncate">
+            <span className="text-xs text-slate-300 truncate">
               Copia y pega cualquier GIF de GIPHY
             </span>
           </div>
@@ -742,7 +742,7 @@ export function ImageControls({
             href="https://giphy.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center space-x-1 text-[10px] font-bold text-purple-300 hover:text-white px-2 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/40 transition-colors flex-shrink-0"
+            className="flex items-center space-x-1 text-xs font-bold text-purple-300 hover:text-white px-2 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/40 transition-colors flex-shrink-0"
           >
             <span>Buscar GIFs</span>
             <ExternalLink className="w-2.5 h-2.5" />

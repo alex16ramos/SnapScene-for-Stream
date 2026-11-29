@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyRoomToken } from "@/lib/auth";
+import { cleanSoundTitle } from "@/lib/utils";
 
 const MAX_ITEMS_PER_TYPE = 10;
 
@@ -106,7 +107,10 @@ export async function POST(req: NextRequest) {
         ? `Sonido ${(count ?? 0) + 1}`
         : `Imagen ${(count ?? 0) + 1}`;
 
-    const cleanInputName = name.trim();
+    let cleanInputName = name.trim();
+    if (targetType === "audio") {
+      cleanInputName = cleanSoundTitle(cleanInputName);
+    }
     const finalName =
       !cleanInputName ||
       cleanInputName.startsWith("http") ||

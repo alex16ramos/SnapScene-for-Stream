@@ -109,8 +109,8 @@ export function LivePreviewCanvas({
       const deltaPercentX = (deltaX / rect.width) * 100;
       const deltaPercentY = (deltaY / rect.height) * 100;
 
-      const newPosX = Math.max(0, Math.min(100, Math.round((startPosX + deltaPercentX) * 10) / 10));
-      const newPosY = Math.max(0, Math.min(100, Math.round((startPosY + deltaPercentY) * 10) / 10));
+      const newPosX = Math.max(-50, Math.min(150, Math.round((startPosX + deltaPercentX) * 10) / 10));
+      const newPosY = Math.max(-50, Math.min(150, Math.round((startPosY + deltaPercentY) * 10) / 10));
 
       onUpdateLayer(layer.id, { pos_x: newPosX, pos_y: newPosY });
     };
@@ -181,12 +181,12 @@ export function LivePreviewCanvas({
         const deltaYCenter = corner.includes("bottom") ? actualDeltaH / 2 : -actualDeltaH / 2;
 
         const newPosX = Math.max(
-          0,
-          Math.min(100, Math.round((startPosX + deltaXCenter) * 10) / 10)
+          -50,
+          Math.min(150, Math.round((startPosX + deltaXCenter) * 10) / 10)
         );
         const newPosY = Math.max(
-          0,
-          Math.min(100, Math.round((startPosY + deltaYCenter) * 10) / 10)
+          -50,
+          Math.min(150, Math.round((startPosY + deltaYCenter) * 10) / 10)
         );
 
         onUpdateLayer(layer.id, {
@@ -210,12 +210,12 @@ export function LivePreviewCanvas({
       const deltaYCenter = corner.includes("bottom") ? actualDeltaH / 2 : -actualDeltaH / 2;
 
       const newPosX = Math.max(
-        0,
-        Math.min(100, Math.round((startPosX + deltaXCenter) * 10) / 10)
+        -50,
+        Math.min(150, Math.round((startPosX + deltaXCenter) * 10) / 10)
       );
       const newPosY = Math.max(
-        0,
-        Math.min(100, Math.round((startPosY + deltaYCenter) * 10) / 10)
+        -50,
+        Math.min(150, Math.round((startPosY + deltaYCenter) * 10) / 10)
       );
 
       onUpdateLayer(layer.id, {
@@ -271,8 +271,8 @@ export function LivePreviewCanvas({
       const deltaXCenter = edge === "right" ? actualDeltaW / 2 : -actualDeltaW / 2;
 
       const newPosX = Math.max(
-        0,
-        Math.min(100, Math.round((startPosX + deltaXCenter) * 10) / 10)
+        -50,
+        Math.min(150, Math.round((startPosX + deltaXCenter) * 10) / 10)
       );
 
       onUpdateLayer(layer.id, {
@@ -327,8 +327,8 @@ export function LivePreviewCanvas({
       const deltaYCenter = edge === "bottom" ? actualDeltaH / 2 : -actualDeltaH / 2;
 
       const newPosY = Math.max(
-        0,
-        Math.min(100, Math.round((startPosY + deltaYCenter) * 10) / 10)
+        -50,
+        Math.min(150, Math.round((startPosY + deltaYCenter) * 10) / 10)
       );
 
       onUpdateLayer(layer.id, {
@@ -582,6 +582,7 @@ export function LivePreviewCanvas({
                   top: `${(layer.pos_y / 100) * 1080}px`,
                   transform: `translate(-50%, -50%) scale(${sx}, ${sy})`,
                   zIndex: isSelected ? 40 : layer.z_index || 10,
+                  width: "max-content",
                 }}
               >
                 {/* Bounding Box with Handles */}
@@ -614,8 +615,7 @@ export function LivePreviewCanvas({
                             : "4px 8px",
                         borderRadius: "8px",
                         whiteSpace: "pre-wrap",
-                        wordBreak: "break-word",
-                        maxWidth: "1800px",
+                        width: "max-content",
                         minWidth: "60px",
                         display: "inline-block",
                       }}
