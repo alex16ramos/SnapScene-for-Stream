@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { signRoomToken, verifyRoomToken, validatePassword } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -23,7 +25,21 @@ export async function POST(req: NextRequest) {
 
     const cleanRoom = room.trim().toLowerCase();
     if (cleanRoom === "demo") {
-      return NextResponse.json({ authenticated: true, has_password: false, room: "demo" });
+      const token = await signRoomToken("demo");
+      const res = NextResponse.json({
+        authenticated: true,
+        has_password: false,
+        room: "demo",
+        token,
+      });
+      res.cookies.set("room_auth_demo", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24,
+      });
+      return res;
     }
     const supabase = createAdminClient();
 
@@ -124,7 +140,21 @@ export async function GET(req: NextRequest) {
 
     const cleanRoom = room.trim().toLowerCase();
     if (cleanRoom === "demo") {
-      return NextResponse.json({ authenticated: true, has_password: false, room: "demo" });
+      const token = await signRoomToken("demo");
+      const res = NextResponse.json({
+        authenticated: true,
+        has_password: false,
+        room: "demo",
+        token,
+      });
+      res.cookies.set("room_auth_demo", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24,
+      });
+      return res;
     }
     const supabase = createAdminClient();
 

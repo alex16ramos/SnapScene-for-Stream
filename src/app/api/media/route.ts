@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyRoomToken } from "@/lib/auth";
 import { cleanSoundTitle } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 const MAX_ITEMS_PER_TYPE = 10;
 
 // GET /api/media?room=xxx
@@ -62,6 +64,7 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanRoom = room.trim().toLowerCase();
+    const isDemo = cleanRoom === "demo";
     const targetType = mediaType === "audio" ? "audio" : "image";
 
     // Verify token
@@ -72,13 +75,15 @@ export async function POST(req: NextRequest) {
       : null;
     const token = headerToken || cookieToken;
 
-    if (!token) {
+    if (!token && !isDemo) {
       return NextResponse.json({ success: false, message: "No autorizado" }, { status: 401 });
     }
 
-    const isValid = await verifyRoomToken(token, cleanRoom);
-    if (!isValid) {
-      return NextResponse.json({ success: false, message: "Sesión inválida" }, { status: 403 });
+    if (token && !isDemo) {
+      const isValid = await verifyRoomToken(token, cleanRoom);
+      if (!isValid) {
+        return NextResponse.json({ success: false, message: "Sesión inválida" }, { status: 403 });
+      }
     }
 
     const supabase = createAdminClient();
@@ -159,6 +164,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     const cleanRoom = room.trim().toLowerCase();
+    const isDemo = cleanRoom === "demo";
 
     // Verify token
     const cookieToken = req.cookies.get(`room_auth_${cleanRoom}`)?.value;
@@ -168,13 +174,15 @@ export async function DELETE(req: NextRequest) {
       : null;
     const token = headerToken || cookieToken;
 
-    if (!token) {
+    if (!token && !isDemo) {
       return NextResponse.json({ success: false, message: "No autorizado" }, { status: 401 });
     }
 
-    const isValid = await verifyRoomToken(token, cleanRoom);
-    if (!isValid) {
-      return NextResponse.json({ success: false, message: "Sesión inválida" }, { status: 403 });
+    if (token && !isDemo) {
+      const isValid = await verifyRoomToken(token, cleanRoom);
+      if (!isValid) {
+        return NextResponse.json({ success: false, message: "Sesión inválida" }, { status: 403 });
+      }
     }
 
     const supabase = createAdminClient();
@@ -222,6 +230,8 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    const isDemo = cleanRoom === "demo";
+
     // Verify token
     const cookieToken = req.cookies.get(`room_auth_${cleanRoom}`)?.value;
     const authHeader = req.headers.get("authorization");
@@ -230,13 +240,15 @@ export async function PATCH(req: NextRequest) {
       : null;
     const token = headerToken || cookieToken;
 
-    if (!token) {
+    if (!token && !isDemo) {
       return NextResponse.json({ success: false, message: "No autorizado" }, { status: 401 });
     }
 
-    const isValid = await verifyRoomToken(token, cleanRoom);
-    if (!isValid) {
-      return NextResponse.json({ success: false, message: "Sesión inválida" }, { status: 403 });
+    if (token && !isDemo) {
+      const isValid = await verifyRoomToken(token, cleanRoom);
+      if (!isValid) {
+        return NextResponse.json({ success: false, message: "Sesión inválida" }, { status: 403 });
+      }
     }
 
     const supabase = createAdminClient();

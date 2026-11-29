@@ -551,9 +551,9 @@ export function AudioControls({
           <button
             type="submit"
             disabled={!audioUrlInput.trim()}
-            className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-lg text-xs font-semibold"
+            className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-lg text-xs font-semibold transition-colors"
           >
-            Disparar
+            Cargar
           </button>
         </form>
       </div>

@@ -568,7 +568,6 @@ export function ImageControls({
             <FolderOpen className="w-4 h-4 text-indigo-400" />
             <span>Galería Guardada ({savedImages.length}/{MAX_IMAGE_LIMIT})</span>
           </div>
-          <span className="text-xs text-slate-500 font-mono">+ para activar</span>
         </div>
 
         {savedImages.length > 0 ? (

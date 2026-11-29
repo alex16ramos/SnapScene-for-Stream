@@ -81,13 +81,18 @@ export function ControlPanel({ room }: ControlPanelProps) {
   useEffect(() => {
     async function checkAuth() {
       try {
-        const savedToken = localStorage.getItem(`snapscene_auth_${room}`);
-        const res = await fetch(`/api/auth?room=${room}`, {
+        const cleanRoom = room.trim().toLowerCase();
+        const savedToken = localStorage.getItem(`snapscene_auth_${cleanRoom}`);
+        const res = await fetch(`/api/auth?room=${cleanRoom}`, {
           headers: savedToken ? { Authorization: `Bearer ${savedToken}` } : {},
         });
         const data = await res.json();
         if (data.authenticated) {
-          setToken(savedToken || "cookie-session");
+          const authToken = data.token || savedToken || "cookie-session";
+          if (data.token) {
+            localStorage.setItem(`snapscene_auth_${cleanRoom}`, data.token);
+          }
+          setToken(authToken);
         }
       } catch {
         // Fallback to password prompt
@@ -102,8 +107,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
   // 2. Fetch Initial State from API
   const fetchRoomState = useCallback(async () => {
     try {
-      const isDemo = room.trim().toLowerCase() === "demo";
-      const res = await fetch(`/api/room/${room}${isDemo ? "?reset=true" : ""}`);
+      const res = await fetch(`/api/room/${room}`);
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.state) {
@@ -123,11 +127,20 @@ export function ControlPanel({ room }: ControlPanelProps) {
     }
   }, [room]);
 
-  // Demo room automatic cleanup on unload/close
+  // Demo room automatic reset on session start and cleanup on close
   useEffect(() => {
     const cleanRoom = room.trim().toLowerCase();
     if (cleanRoom === "demo") {
+      const isInitialized = typeof window !== "undefined" ? sessionStorage.getItem("snapscene_demo_initialized") : null;
+      if (!isInitialized) {
+        sessionStorage.setItem("snapscene_demo_initialized", "true");
+        fetch("/api/room/demo?reset=true", { method: "POST" })
+          .then(() => fetchRoomState())
+          .catch(() => {});
+      }
+
       const cleanupDemo = () => {
+        sessionStorage.removeItem("snapscene_demo_initialized");
         if (typeof navigator !== "undefined" && navigator.sendBeacon) {
           navigator.sendBeacon("/api/room/demo?reset=true");
         } else {
@@ -138,10 +151,9 @@ export function ControlPanel({ room }: ControlPanelProps) {
       window.addEventListener("beforeunload", cleanupDemo);
       return () => {
         window.removeEventListener("beforeunload", cleanupDemo);
-        cleanupDemo();
       };
     }
-  }, [room]);
+  }, [room, fetchRoomState]);
 
   // Broadcast media library update helper
   const handleBroadcastMediaUpdate = useCallback(() => {

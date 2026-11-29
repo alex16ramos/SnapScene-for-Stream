@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyRoomToken } from "@/lib/auth";
 
+export const dynamic = "force-dynamic";
+
 const MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB
 const MAX_AUDIO_SIZE_BYTES = 512 * 1024; // 0.5 MB (512 KB)
 const MAX_ITEMS_PER_TYPE = 10;
@@ -21,6 +23,7 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanRoom = room.trim().toLowerCase();
+    const isDemo = cleanRoom === "demo";
 
     // Verify authorization
     const cookieToken = req.cookies.get(`room_auth_${cleanRoom}`)?.value;
@@ -30,19 +33,21 @@ export async function POST(req: NextRequest) {
       : null;
     const token = headerToken || cookieToken;
 
-    if (!token) {
+    if (!token && !isDemo) {
       return NextResponse.json(
         { success: false, message: "No autorizado para subir archivos" },
         { status: 401 }
       );
     }
 
-    const isValid = await verifyRoomToken(token, cleanRoom);
-    if (!isValid) {
-      return NextResponse.json(
-        { success: false, message: "Sesión inválida o expirada" },
-        { status: 403 }
-      );
+    if (token && !isDemo) {
+      const isValid = await verifyRoomToken(token, cleanRoom);
+      if (!isValid) {
+        return NextResponse.json(
+          { success: false, message: "Sesión inválida o expirada" },
+          { status: 403 }
+        );
+      }
     }
 
     // Validate file size

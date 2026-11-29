@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyRoomToken } from "@/lib/auth";
 import { DEFAULT_OVERLAY_STATE } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(
   req: NextRequest,
   { params }: { params: { room: string } }
