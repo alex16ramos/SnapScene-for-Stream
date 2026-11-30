@@ -581,7 +581,7 @@ export function LivePreviewCanvas({
                   isDrawingModeActive
                     ? "cursor-crosshair pointer-events-none"
                     : "cursor-grab active:cursor-grabbing pointer-events-auto"
-                } ${layer.is_visible ? "opacity-100" : isSelected ? "opacity-80" : "opacity-30 grayscale"}`}
+                } ${layer.is_visible ? "opacity-100" : isSelected ? "opacity-85" : "opacity-40 grayscale"}`}
                 style={{
                   left: `${(layer.pos_x / 100) * 1920}px`,
                   top: `${(layer.pos_y / 100) * 1080}px`,
@@ -594,10 +594,27 @@ export function LivePreviewCanvas({
                 <div
                   className={`relative group rounded transition-all ${
                     isSelected
-                      ? "ring-2 ring-indigo-400 shadow-2xl"
+                      ? layer.is_visible
+                        ? "ring-2 ring-indigo-400 shadow-2xl"
+                        : "ring-2 ring-dashed ring-amber-400 shadow-2xl"
+                      : !layer.is_visible
+                      ? "ring-1 ring-dashed ring-slate-600/70"
                       : "hover:ring-1 hover:ring-indigo-400/60"
                   }`}
                 >
+                  {/* Badge for hidden layer when selected */}
+                  {isSelected && !layer.is_visible && (
+                    <div
+                      style={{
+                        transform: `scale(${invSx}, ${invSy})`,
+                        transformOrigin: "bottom left",
+                      }}
+                      className="absolute -top-6 left-0 text-[10px] bg-amber-500 text-slate-950 font-bold px-1.5 py-0.5 rounded shadow pointer-events-none uppercase tracking-wider whitespace-nowrap z-50 flex items-center space-x-1"
+                    >
+                      <EyeOff className="w-2.5 h-2.5" />
+                      <span>Oculto en OBS</span>
+                    </div>
+                  )}
                   {/* TEXT LAYER RENDERING */}
                   {layer.type === "text" ? (
                     <div

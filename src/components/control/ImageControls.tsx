@@ -81,17 +81,25 @@ export function ImageControls({
   const [editingImageId, setEditingImageId] = useState<string | null>(null);
   const [editingImageName, setEditingImageName] = useState<string>("");
 
-  // Selected layer
-  const activeLayer = layers.find((l) => l.id === selectedLayerId) || null;
+  // Filter only image layers
+  const imageLayers = layers.filter((l) => l.type !== "text");
 
-  // Reorder layers up or down
+  // Selected layer
+  const activeLayer = imageLayers.find((l) => l.id === selectedLayerId) || null;
+
+  // Reorder layers up or down (within full layers stack to preserve text layers)
   const handleMoveLayer = (idx: number, direction: "up" | "down", e: React.MouseEvent) => {
     e.stopPropagation();
     if (!onReorderLayers) return;
-    const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+    const targetLayer = imageLayers[idx];
+    if (!targetLayer) return;
+
+    const allIdx = layers.findIndex((l) => l.id === targetLayer.id);
+    const targetIdx = direction === "up" ? allIdx - 1 : allIdx + 1;
     if (targetIdx < 0 || targetIdx >= layers.length) return;
+
     const newLayers = [...layers];
-    const [moved] = newLayers.splice(idx, 1);
+    const [moved] = newLayers.splice(allIdx, 1);
     newLayers.splice(targetIdx, 0, moved);
     onReorderLayers(newLayers);
   };
@@ -316,17 +324,17 @@ export function ImageControls({
       )}
 
       {/* Active Layers List on Overlay */}
-      {layers.length > 0 && (
+      {imageLayers.length > 0 && (
         <div className="p-2.5 bg-slate-950/70 rounded-xl border border-slate-800 space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
             <span className="flex items-center space-x-1 text-indigo-300">
               <Layers className="w-3.5 h-3.5" />
-              <span>Capas en Pantalla ({layers.length})</span>
+              <span>Capas en Pantalla ({imageLayers.length})</span>
             </span>
           </div>
 
           <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
-            {layers.map((layer, idx) => {
+            {imageLayers.map((layer, idx) => {
               const isSelected = activeLayer?.id === layer.id;
               const cleanName = `Imagen ${idx + 1}`;
 
@@ -367,10 +375,10 @@ export function ImageControls({
 
                     {/* Move Down in Stack (send to back) */}
                     <button
-                      disabled={idx === layers.length - 1}
+                      disabled={idx === imageLayers.length - 1}
                       onClick={(e) => handleMoveLayer(idx, "down", e)}
                       className={`p-1 rounded transition-colors ${
-                        idx === layers.length - 1
+                        idx === imageLayers.length - 1
                           ? "opacity-20 cursor-not-allowed text-slate-600"
                           : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
                       }`}
@@ -574,7 +582,7 @@ export function ImageControls({
           <div className="grid grid-cols-5 gap-2">
             {savedImages.map((img) => {
               const isAlreadyActive = layers.some(
-                (l) => l.image_url === img.url && l.is_visible
+                (l) => l.type === "image" && l.image_url === img.url && l.is_visible
               );
               const isEditing = editingImageId === img.id;
 

@@ -370,7 +370,9 @@ export function ControlPanel({ room }: ControlPanelProps) {
   const handleAddLayer = useCallback(
     (media: { name: string; url: string }) => {
       setLayers((prevLayers) => {
-        const existing = prevLayers.find((l) => l.image_url === media.url);
+        const existing = prevLayers.find(
+          (l) => l.type === "image" && l.image_url && l.image_url === media.url
+        );
         let updated: OverlayLayer[];
         if (existing) {
           updated = prevLayers.map((l) =>
@@ -384,7 +386,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
             name: `Imagen ${imageLayersCount + 1}`,
             type: "image",
             image_url: media.url,
-            is_visible: true,
+            is_visible: false,
             opacity: 1.0,
             scale: 1.0,
             scale_x: 1.0,
@@ -514,12 +516,18 @@ export function ControlPanel({ room }: ControlPanelProps) {
 
   const handleReorderLayers = useCallback(
     (newLayers: OverlayLayer[]) => {
-      const updated = newLayers.map((l, index) => ({
-        ...l,
-        z_index: (newLayers.length - index) * 10,
-      }));
-      setLayers(updated);
-      broadcastAndPersistLayers(updated);
+      setLayers((prevLayers) => {
+        // Guarantee no layers are lost even if a subset was passed
+        const newLayerIds = new Set(newLayers.map((l) => l.id));
+        const missing = prevLayers.filter((l) => !newLayerIds.has(l.id));
+        const fullList = [...newLayers, ...missing];
+        const updated = fullList.map((l, index) => ({
+          ...l,
+          z_index: (fullList.length - index) * 10,
+        }));
+        broadcastAndPersistLayers(updated);
+        return updated;
+      });
     },
     [broadcastAndPersistLayers]
   );
@@ -836,7 +844,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
               <ImageControls
                 room={room}
                 state={state}
-                layers={imageLayers}
+                layers={layers}
                 selectedLayerId={selectedLayerId}
                 token={token}
                 mediaVersion={mediaVersion}
