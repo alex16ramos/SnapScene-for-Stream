@@ -223,7 +223,8 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
       >
         {activeLayers.map((layer, index) => {
           if (!layer.is_visible) return null;
-          if (layer.type !== "text" && !layer.image_url) return null;
+          if (layer.type === "widget" && !layer.widget_url) return null;
+          if (layer.type !== "text" && layer.type !== "widget" && !layer.image_url) return null;
 
           const sx = (layer.scale ?? 1.0) * (layer.scale_x ?? 1.0);
           const sy = (layer.scale ?? 1.0) * (layer.scale_y ?? 1.0);
@@ -240,6 +241,10 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
                 transformOrigin: "center center",
                 zIndex: layer.z_index || index + 1,
                 width: "max-content",
+                transition:
+                  layer.type === "widget"
+                    ? "left 0.2s ease-out, top 0.2s ease-out, transform 0.2s ease-out, opacity 0.2s ease-out"
+                    : undefined,
               }}
             >
               {layer.type === "text" ? (
@@ -267,6 +272,28 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
                   className="select-none drop-shadow-2xl"
                 >
                   {layer.text || ""}
+                </div>
+              ) : layer.type === "widget" ? (
+                <div
+                  style={{
+                    width: `${layer.widget_width ?? 420}px`,
+                    height: `${layer.widget_height ?? 600}px`,
+                    backgroundColor: layer.widget_bg || "transparent",
+                    backdropFilter: layer.widget_blur ? "blur(12px)" : undefined,
+                    WebkitBackdropFilter: layer.widget_blur ? "blur(12px)" : undefined,
+                    borderRadius: `${layer.widget_radius ?? 12}px`,
+                    overflow: "hidden",
+                    transition: "width 0.2s ease-out, height 0.2s ease-out",
+                  }}
+                >
+                  <iframe
+                    key={`${layer.id}-${layer.widget_reload_id || 1}`}
+                    src={layer.widget_url}
+                    title={layer.name || "Widget"}
+                    allow="autoplay; encrypted-media"
+                    className="w-full h-full border-0 bg-transparent select-none"
+                    style={{ background: "transparent" }}
+                  />
                 </div>
               ) : (
                 /* eslint-disable-next-line @next/next/no-img-element */

@@ -119,21 +119,67 @@ export function parseMyInstantsUrl(inputUrl: string): string {
 }
 
 /**
- * Normalizes any layer object (image or text) to ensure valid properties.
+ * Validates and normalizes an external widget URL (only http/https allowed).
+ */
+export function sanitizeWidgetUrl(rawUrl: string): string {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    // Try prepending https:// if user omitted scheme
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(trimmed)) {
+      try {
+        const withHttps = new URL(`https://${trimmed}`);
+        return withHttps.toString();
+      } catch {
+        return "";
+      }
+    }
+  }
+  return "";
+}
+
+/**
+ * Generates a clean default display name based on widget URL.
+ */
+export function detectWidgetName(url: string, index: number = 1): string {
+  const lower = (url || "").toLowerCase();
+  if (lower.includes("botrix")) {
+    if (lower.includes("chat")) return `Chat BotRix ${index > 1 ? index : ""}`.trim();
+    if (lower.includes("alert")) return `Alertas BotRix ${index > 1 ? index : ""}`.trim();
+    if (lower.includes("goal")) return `Meta BotRix ${index > 1 ? index : ""}`.trim();
+    return `BotRix ${index}`;
+  }
+  if (lower.includes("streamelements")) return `StreamElements ${index}`;
+  if (lower.includes("streamlabs")) return `Streamlabs ${index}`;
+  return `Widget ${index}`;
+}
+
+/**
+ * Normalizes any layer object (image, text, or widget) to ensure valid properties.
  */
 export function normalizeLayer(l: any, index: number = 0): OverlayLayer {
   const isText = l?.type === "text";
+  const isWidget = l?.type === "widget";
   const rawUrl = l?.image_url || "";
-  
+
   let name = l?.name;
   if (!name || name.toLowerCase().includes("capa principal")) {
-    name = isText ? `Texto ${index + 1}` : `Imagen ${index + 1}`;
+    name = isText
+      ? `Texto ${index + 1}`
+      : isWidget
+      ? detectWidgetName(l?.widget_url || "", index + 1)
+      : `Imagen ${index + 1}`;
   }
 
   const baseLayer: OverlayLayer = {
     id: l?.id || `layer-${index}-${Date.now()}`,
     name,
-    type: isText ? "text" : "image",
+    type: isText ? "text" : isWidget ? "widget" : "image",
     image_url: rawUrl,
     is_visible: l?.is_visible !== false,
     opacity: typeof l?.opacity === "number" && !isNaN(l.opacity) ? l.opacity : 1.0,
@@ -158,6 +204,26 @@ export function normalizeLayer(l: any, index: number = 0): OverlayLayer {
     baseLayer.line_height = typeof l?.line_height === "number" ? l.line_height : 1.2;
     baseLayer.text_align = l?.text_align === "left" || l?.text_align === "right" ? l.text_align : "center";
     baseLayer.bg_color = l?.bg_color || "transparent";
+  }
+
+  if (isWidget) {
+    baseLayer.widget_url = sanitizeWidgetUrl(typeof l?.widget_url === "string" ? l.widget_url : "");
+    baseLayer.widget_width =
+      typeof l?.widget_width === "number" && !isNaN(l.widget_width)
+        ? Math.max(120, Math.min(1920, l.widget_width))
+        : 420;
+    baseLayer.widget_height =
+      typeof l?.widget_height === "number" && !isNaN(l.widget_height)
+        ? Math.max(100, Math.min(1080, l.widget_height))
+        : 600;
+    baseLayer.widget_bg = typeof l?.widget_bg === "string" ? l.widget_bg : "transparent";
+    baseLayer.widget_blur = Boolean(l?.widget_blur);
+    baseLayer.widget_radius =
+      typeof l?.widget_radius === "number" && !isNaN(l.widget_radius)
+        ? Math.max(0, Math.min(48, l.widget_radius))
+        : 12;
+    baseLayer.widget_reload_id =
+      typeof l?.widget_reload_id === "number" ? l.widget_reload_id : 1;
   }
 
   return baseLayer;

@@ -82,7 +82,7 @@ export function ImageControls({
   const [editingImageName, setEditingImageName] = useState<string>("");
 
   // Filter only image layers
-  const imageLayers = layers.filter((l) => l.type !== "text");
+  const imageLayers = layers.filter((l) => l.type !== "text" && l.type !== "widget");
 
   // Selected layer
   const activeLayer = imageLayers.find((l) => l.id === selectedLayerId) || null;

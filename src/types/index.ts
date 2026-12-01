@@ -1,6 +1,6 @@
 export type MediaType = 'image' | 'audio';
 export type AudioStatus = 'playing' | 'paused' | 'stopped';
-export type LayerType = 'image' | 'text';
+export type LayerType = 'image' | 'text' | 'widget';
 
 export interface Room {
   id: string;
@@ -37,6 +37,15 @@ export interface OverlayLayer {
   line_height?: number;     // 0.8 to 2.5
   text_align?: 'left' | 'center' | 'right';
   bg_color?: string;        // Box background color (e.g. 'transparent' or '#00000080')
+
+  // Widget / BotRix iframe layer specific properties (up to 5 widgets)
+  widget_url?: string;      // URL of external widget (BotRix, StreamElements, etc.)
+  widget_width?: number;    // Native width in px on 1920x1080 stage (default 420)
+  widget_height?: number;   // Native height in px on 1920x1080 stage (default 600)
+  widget_bg?: string;       // Optional container background ('transparent', 'rgba(...)')
+  widget_blur?: boolean;    // Optional glassmorphism backdrop blur
+  widget_radius?: number;   // Container border radius in px (0 to 32)
+  widget_reload_id?: number;// Forces iframe reload when incremented
 }
 
 export interface DrawingPoint {
@@ -61,7 +70,7 @@ export interface DrawingLayer {
 
 export interface OverlayState {
   room_id: string;
-  
+
   // Active multiple layers (images and text boxes)
   layers?: OverlayLayer[];
 
@@ -120,12 +129,12 @@ export interface AuthVerifyResponse {
 
 export interface BroadcastUpdateEvent {
   type:
-    | 'STATE_UPDATE'
-    | 'PANIC_CLEAR'
-    | 'SOUND_TRIGGER'
-    | 'STOP_ALL_SOUNDS'
-    | 'LAYERS_UPDATE'
-    | 'DRAWING_UPDATE'
-    | 'MEDIA_UPDATE';
+  | 'STATE_UPDATE'
+  | 'PANIC_CLEAR'
+  | 'SOUND_TRIGGER'
+  | 'STOP_ALL_SOUNDS'
+  | 'LAYERS_UPDATE'
+  | 'DRAWING_UPDATE'
+  | 'MEDIA_UPDATE';
   payload?: any;
 }

@@ -11,6 +11,7 @@ import {
   Trash2,
   PenTool,
   Type,
+  Globe,
 } from "lucide-react";
 import { OverlayState, OverlayLayer, DrawingLayer, DrawingStroke } from "@/types";
 import { extractMediaName } from "@/lib/utils";
@@ -148,7 +149,7 @@ export function LivePreviewCanvas({
     const containerRect = containerRef.current.getBoundingClientRect();
 
     const layerEl = (e.currentTarget as HTMLElement).closest("[data-layer-id]") as HTMLElement;
-    const contentEl = layerEl?.querySelector("img, div[data-text-content]") || layerEl;
+    const contentEl = layerEl?.querySelector("img, div[data-text-content], div[data-widget-content]") || layerEl;
     const contentRect = contentEl ? contentEl.getBoundingClientRect() : containerRect;
 
     const startX = e.clientX;
@@ -258,16 +259,40 @@ export function LivePreviewCanvas({
     const containerRect = containerRef.current.getBoundingClientRect();
 
     const layerEl = (e.currentTarget as HTMLElement).closest("[data-layer-id]") as HTMLElement;
-    const contentEl = layerEl?.querySelector("img, div[data-text-content]") || layerEl;
+    const contentEl = layerEl?.querySelector("img, div[data-text-content], div[data-widget-content]") || layerEl;
     const contentRect = contentEl ? contentEl.getBoundingClientRect() : containerRect;
 
     const startX = e.clientX;
     const startPosX = layer.pos_x;
     const startScaleX = Math.max(0.01, layer.scale_x ?? 1.0);
+    const startScale = Math.max(0.01, layer.scale ?? 1.0);
+    const startWidgetW = layer.widget_width ?? 420;
     const startWidthPercent = Math.max(1, (contentRect.width / containerRect.width) * 100);
 
     const onPointerMove = (moveEvent: PointerEvent) => {
       const deltaClientX = moveEvent.clientX - startX;
+
+      if (layer.type === "widget") {
+        const deltaStageX = (deltaClientX / containerRect.width) * 1920;
+        const effectiveStageDelta = edge === "right" ? deltaStageX : -deltaStageX;
+        const rawW = startWidgetW + effectiveStageDelta / startScale;
+        const newWidgetW = Math.max(160, Math.min(1920, Math.round(rawW / 5) * 5));
+
+        const actualDeltaPercentW = (((newWidgetW - startWidgetW) * startScale) / 1920) * 100;
+        const deltaXCenter = edge === "right" ? actualDeltaPercentW / 2 : -actualDeltaPercentW / 2;
+        const newPosX = Math.max(
+          -50,
+          Math.min(150, Math.round((startPosX + deltaXCenter) * 10) / 10)
+        );
+
+        onUpdateLayer(layer.id, {
+          widget_width: newWidgetW,
+          scale_x: 1.0,
+          pos_x: newPosX,
+        });
+        return;
+      }
+
       const deltaPercentX = (deltaClientX / containerRect.width) * 100;
 
       const effectiveDelta = edge === "right" ? deltaPercentX : -deltaPercentX;
@@ -314,16 +339,40 @@ export function LivePreviewCanvas({
     const containerRect = containerRef.current.getBoundingClientRect();
 
     const layerEl = (e.currentTarget as HTMLElement).closest("[data-layer-id]") as HTMLElement;
-    const contentEl = layerEl?.querySelector("img, div[data-text-content]") || layerEl;
+    const contentEl = layerEl?.querySelector("img, div[data-text-content], div[data-widget-content]") || layerEl;
     const contentRect = contentEl ? contentEl.getBoundingClientRect() : containerRect;
 
     const startY = e.clientY;
     const startPosY = layer.pos_y;
     const startScaleY = Math.max(0.01, layer.scale_y ?? 1.0);
+    const startScale = Math.max(0.01, layer.scale ?? 1.0);
+    const startWidgetH = layer.widget_height ?? 600;
     const startHeightPercent = Math.max(1, (contentRect.height / containerRect.height) * 100);
 
     const onPointerMove = (moveEvent: PointerEvent) => {
       const deltaClientY = moveEvent.clientY - startY;
+
+      if (layer.type === "widget") {
+        const deltaStageY = (deltaClientY / containerRect.height) * 1080;
+        const effectiveStageDelta = edge === "bottom" ? deltaStageY : -deltaStageY;
+        const rawH = startWidgetH + effectiveStageDelta / startScale;
+        const newWidgetH = Math.max(120, Math.min(1080, Math.round(rawH / 5) * 5));
+
+        const actualDeltaPercentH = (((newWidgetH - startWidgetH) * startScale) / 1080) * 100;
+        const deltaYCenter = edge === "bottom" ? actualDeltaPercentH / 2 : -actualDeltaPercentH / 2;
+        const newPosY = Math.max(
+          -50,
+          Math.min(150, Math.round((startPosY + deltaYCenter) * 10) / 10)
+        );
+
+        onUpdateLayer(layer.id, {
+          widget_height: newWidgetH,
+          scale_y: 1.0,
+          pos_y: newPosY,
+        });
+        return;
+      }
+
       const deltaPercentY = (deltaClientY / containerRect.height) * 100;
 
       const effectiveDelta = edge === "bottom" ? deltaPercentY : -deltaPercentY;
@@ -558,9 +607,10 @@ export function LivePreviewCanvas({
             <Crosshair className="w-10 h-10 opacity-30" />
           </div>
 
-          {/* Render All Layers (Images & Text Boxes) at Exact 1920x1080 Dimensions */}
+          {/* Render All Layers (Images, Text Boxes & Widgets) at Exact 1920x1080 Dimensions */}
           {layers.map((layer) => {
-            if (layer.type !== "text" && !layer.image_url) return null;
+            if (layer.type === "widget" && !layer.widget_url) return null;
+            if (layer.type !== "text" && layer.type !== "widget" && !layer.image_url) return null;
             const isSelected = selectedLayer?.id === layer.id;
             const sx = (layer.scale ?? 1.0) * (layer.scale_x ?? 1.0);
             const sy = (layer.scale ?? 1.0) * (layer.scale_y ?? 1.0);
@@ -644,6 +694,47 @@ export function LivePreviewCanvas({
                       className="select-none pointer-events-none drop-shadow-xl"
                     >
                       {layer.text || "Texto"}
+                    </div>
+                  ) : layer.type === "widget" ? (
+                    /* WIDGET / BOTRIX IFRAME LAYER RENDERING */
+                    <div
+                      data-widget-content="true"
+                      style={{
+                        width: `${layer.widget_width ?? 420}px`,
+                        height: `${layer.widget_height ?? 600}px`,
+                        opacity: layer.opacity,
+                        backgroundColor: layer.widget_bg || "transparent",
+                        backdropFilter: layer.widget_blur ? "blur(12px)" : undefined,
+                        WebkitBackdropFilter: layer.widget_blur ? "blur(12px)" : undefined,
+                        borderRadius: `${layer.widget_radius ?? 12}px`,
+                        overflow: "hidden",
+                      }}
+                      className={`relative select-none ${
+                        !isSelected && (layer.widget_bg || "transparent") === "transparent"
+                          ? "ring-1 ring-dashed ring-cyan-400/50 bg-cyan-950/10"
+                          : ""
+                      }`}
+                    >
+                      {/* Live Widget Iframe (pointer-events-none so dragging always works cleanly) */}
+                      <iframe
+                        key={`${layer.id}-${layer.widget_reload_id || 1}`}
+                        src={layer.widget_url}
+                        title={layer.name || "Widget"}
+                        allow="autoplay; encrypted-media"
+                        className="w-full h-full border-0 bg-transparent pointer-events-none select-none"
+                      />
+
+                      {/* Subtle Preview Label (only visible in control preview, never in OBS) */}
+                      <div
+                        style={{
+                          transform: `scale(${invSx}, ${invSy})`,
+                          transformOrigin: "top right",
+                        }}
+                        className="absolute top-2 right-2 px-2 py-0.5 rounded bg-slate-950/75 border border-cyan-500/40 text-[11px] font-semibold text-cyan-300 pointer-events-none flex items-center space-x-1 opacity-80"
+                      >
+                        <Globe className="w-3 h-3" />
+                        <span>{layer.name || "Widget"}</span>
+                      </div>
                     </div>
                   ) : (
                     /* IMAGE LAYER RENDERING */
@@ -902,10 +993,15 @@ export function LivePreviewCanvas({
                     {selectedLayer.text ? selectedLayer.text.slice(0, 20) : selectedLayer.name}
                   </span>
                 </>
+              ) : selectedLayer.type === "widget" ? (
+                <>
+                  <Globe className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>{selectedLayer.name || "Widget"}</span>
+                </>
               ) : (
                 <span>
                   {(() => {
-                    const imgLayers = layers.filter((l) => l.type !== "text");
+                    const imgLayers = layers.filter((l) => l.type !== "text" && l.type !== "widget");
                     const imgIdx = imgLayers.findIndex((l) => l.id === selectedLayer.id);
                     return `Imagen ${imgIdx >= 0 ? imgIdx + 1 : 1}`;
                   })()}
@@ -916,6 +1012,10 @@ export function LivePreviewCanvas({
               {selectedLayer.type === "text" ? (
                 <>
                   X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • Fuente: {selectedLayer.font_size || 48}px
+                </>
+              ) : selectedLayer.type === "widget" ? (
+                <>
+                  X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • {Math.round(selectedLayer.widget_width ?? 420)}×{Math.round(selectedLayer.widget_height ?? 600)}px • Zoom: {(selectedLayer.scale ?? 1.0).toFixed(2)}x
                 </>
               ) : (
                 <>

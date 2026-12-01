@@ -20,7 +20,8 @@ import { ImageControls } from "./ImageControls";
 import { AudioControls } from "./AudioControls";
 import { TextControls } from "./TextControls";
 import { DrawingControls } from "./DrawingControls";
-import { ImageIcon, Music, Type, PenTool, LayoutGrid } from "lucide-react";
+import { WidgetControls } from "./WidgetControls";
+import { ImageIcon, Music, Type, PenTool, Globe } from "lucide-react";
 
 interface ControlPanelProps {
   room: string;
@@ -42,7 +43,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
   const [layers, setLayers] = useState<OverlayLayer[]>([]);
   const [drawing, setDrawing] = useState<DrawingLayer>(DEFAULT_DRAWING_LAYER);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"images" | "text" | "drawing" | "audio" | "both">("images");
+  const [activeTab, setActiveTab] = useState<"images" | "text" | "drawing" | "audio" | "widgets" | "both">("images");
 
   // Drawing tools state
   const [isDrawingModeActive, setIsDrawingModeActive] = useState<boolean>(false);
@@ -380,7 +381,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
           );
           setSelectedLayerId(existing.id);
         } else {
-          const imageLayersCount = prevLayers.filter((l) => l.type !== "text").length;
+          const imageLayersCount = prevLayers.filter((l) => l.type !== "text" && l.type !== "widget").length;
           const newLayer: OverlayLayer = {
             id: `layer-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
             name: `Imagen ${imageLayersCount + 1}`,
@@ -450,6 +451,46 @@ export function ControlPanel({ room }: ControlPanelProps) {
     [broadcastAndPersistLayers]
   );
 
+  // Add widget / BotRix iframe layer (max 5)
+  const handleAddWidgetLayer = useCallback(
+    (widget: { name: string; url: string }) => {
+      setLayers((prevLayers) => {
+        const widgetCount = prevLayers.filter((l) => l.type === "widget").length;
+        if (widgetCount >= 5) return prevLayers;
+
+        const newLayer: OverlayLayer = {
+          id: `widget-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          name: widget.name || `Widget ${widgetCount + 1}`,
+          type: "widget",
+          image_url: "",
+          widget_url: widget.url,
+          widget_width: 420,
+          widget_height: 600,
+          widget_bg: "transparent",
+          widget_blur: false,
+          widget_radius: 12,
+          widget_reload_id: 1,
+          is_visible: false,
+          opacity: 1.0,
+          scale: 1.0,
+          scale_x: 1.0,
+          scale_y: 1.0,
+          pos_x: 50.0,
+          pos_y: 50.0,
+          auto_hide_seconds: 0,
+          shown_at: Date.now(),
+          z_index: prevLayers.length + 15,
+        };
+
+        const updated = [...prevLayers, newLayer];
+        setSelectedLayerId(newLayer.id);
+        broadcastAndPersistLayers(updated);
+        return updated;
+      });
+    },
+    [broadcastAndPersistLayers]
+  );
+
   // Auto-switch tabs when selecting an item on the canvas overlay
   const handleSelectLayer = useCallback(
     (layerId: string | null) => {
@@ -459,6 +500,9 @@ export function ControlPanel({ room }: ControlPanelProps) {
       if (targetLayer) {
         if (targetLayer.type === "text") {
           setActiveTab("text");
+          setIsDrawingModeActive(false);
+        } else if (targetLayer.type === "widget") {
+          setActiveTab("widgets");
           setIsDrawingModeActive(false);
         } else {
           setActiveTab("images");
@@ -748,8 +792,9 @@ export function ControlPanel({ room }: ControlPanelProps) {
     );
   }
 
-  const imageLayers = layers.filter((l) => l.type !== "text");
+  const imageLayers = layers.filter((l) => l.type !== "text" && l.type !== "widget");
   const textLayers = layers.filter((l) => l.type === "text");
+  const widgetLayers = layers.filter((l) => l.type === "widget");
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
@@ -765,22 +810,22 @@ export function ControlPanel({ room }: ControlPanelProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* LEFT SIDE: Compact Tool Panels (Col-Span-4, Scrollable) */}
           <div className="lg:col-span-4 space-y-3.5 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:pr-1.5">
-            {/* View Switcher Tabs: Imágenes, Textos, Dibujo, Sonidos */}
-            <div className="grid grid-cols-4 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl gap-1 text-xs font-semibold">
+            {/* View Switcher Tabs: Imágenes, Textos, Dibujo, Sonidos, Widgets */}
+            <div className="grid grid-cols-5 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl gap-1 text-xs font-semibold">
               <button
                 onClick={() => {
                   setActiveTab("images");
                   setIsDrawingModeActive(false);
                 }}
-                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${activeTab === "images"
+                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${activeTab === "images"
                     ? "bg-indigo-600 text-white shadow-md font-bold"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
                   }`}
               >
                 <ImageIcon className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">Imágenes</span>
+                <span className="truncate text-[11px]">Imágenes</span>
                 {imageLayers.length > 0 && (
-                  <span className="text-[11px] bg-slate-950/60 px-1.5 py-0.2 rounded-full font-mono">
+                  <span className="absolute top-1 right-1 text-[10px] leading-none bg-slate-950/75 px-1.5 py-0.5 rounded-full font-mono">
                     {imageLayers.length}
                   </span>
                 )}
@@ -791,16 +836,35 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("text");
                   setIsDrawingModeActive(false);
                 }}
-                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${activeTab === "text"
+                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${activeTab === "text"
                     ? "bg-indigo-600 text-white shadow-md font-bold"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
                   }`}
               >
                 <Type className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">Textos</span>
+                <span className="truncate text-[11px]">Textos</span>
                 {textLayers.length > 0 && (
-                  <span className="text-[11px] bg-slate-950/60 px-1.5 py-0.2 rounded-full font-mono">
+                  <span className="absolute top-1 right-1 text-[10px] leading-none bg-slate-950/75 px-1.5 py-0.5 rounded-full font-mono">
                     {textLayers.length}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => {
+                  setActiveTab("widgets");
+                  setIsDrawingModeActive(false);
+                }}
+                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${activeTab === "widgets"
+                    ? "bg-cyan-600 text-white shadow-md font-bold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                  }`}
+              >
+                <Globe className="w-4 h-4 flex-shrink-0" />
+                <span className="truncate text-[11px]">Widgets</span>
+                {widgetLayers.length > 0 && (
+                  <span className="absolute top-1 right-1 text-[10px] leading-none bg-slate-950/75 px-1.5 py-0.5 rounded-full font-mono">
+                    {widgetLayers.length}
                   </span>
                 )}
               </button>
@@ -810,15 +874,15 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("drawing");
                   setIsDrawingModeActive(true);
                 }}
-                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${activeTab === "drawing"
+                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${activeTab === "drawing"
                     ? "bg-pink-600 text-white shadow-md font-bold"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
                   }`}
               >
                 <PenTool className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">Dibujo</span>
+                <span className="truncate text-[11px]">Dibujo</span>
                 {drawing.strokes.length > 0 && (
-                  <span className="text-[11px] bg-slate-950/60 px-1.5 py-0.2 rounded-full font-mono">
+                  <span className="absolute top-1 right-1 text-[10px] leading-none bg-slate-950/75 px-1.5 py-0.5 rounded-full font-mono">
                     {drawing.strokes.length}
                   </span>
                 )}
@@ -829,13 +893,13 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("audio");
                   setIsDrawingModeActive(false);
                 }}
-                className={`flex items-center justify-center space-x-1.5 py-2 px-1 rounded-xl transition-all ${activeTab === "audio"
+                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${activeTab === "audio"
                     ? "bg-emerald-600 text-white shadow-md font-bold"
                     : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
                   }`}
               >
                 <Music className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">Sonidos</span>
+                <span className="truncate text-[11px]">Sonidos</span>
               </button>
             </div>
 
@@ -865,6 +929,19 @@ export function ControlPanel({ room }: ControlPanelProps) {
                 selectedLayerId={selectedLayerId}
                 onSelectLayer={setSelectedLayerId}
                 onAddTextLayer={handleAddTextLayer}
+                onUpdateLayer={handleUpdateLayer}
+                onRemoveLayer={handleRemoveLayer}
+                onReorderLayers={handleReorderLayers}
+              />
+            )}
+
+            {/* Widget / BotRix Controls Panel (Max 5 Widgets) */}
+            {activeTab === "widgets" && (
+              <WidgetControls
+                layers={layers}
+                selectedLayerId={selectedLayerId}
+                onSelectLayer={setSelectedLayerId}
+                onAddWidgetLayer={handleAddWidgetLayer}
                 onUpdateLayer={handleUpdateLayer}
                 onRemoveLayer={handleRemoveLayer}
                 onReorderLayers={handleReorderLayers}
