@@ -166,7 +166,7 @@ export default function HomePage() {
     >
       {/* Rule 10: Fixed Navigation (transparent -> blur on scroll) */}
       <nav className={`lux-nav ${isScrolled ? "scrolled" : ""}`}>
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between relative">
           <Link href="/" className="flex items-center space-x-3 group">
             <div
               className="w-9 h-9 rounded-[10px] flex items-center justify-center transition-transform group-hover:scale-105"
@@ -194,7 +194,7 @@ export default function HomePage() {
             </div>
           </Link>
 
-          <div className="hidden md:flex items-center space-x-7 text-sm">
+          <div className="hidden md:flex items-center space-x-7 text-sm md:absolute md:left-1/2 md:-translate-x-1/2">
             <a
               href="#capacidades"
               className="transition-colors"
