@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Lock, ShieldAlert, KeyRound, ArrowRight, Sparkles, CheckCircle2 } from "lucide-react";
+import { Lock, ShieldAlert, Eye, EyeOff, ArrowRight, Sparkles, CheckCircle2 } from "lucide-react";
 
 interface PasswordGateProps {
   room: string;
@@ -10,6 +10,7 @@ interface PasswordGateProps {
 
 export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasPassword, setHasPassword] = useState<boolean | null>(null);
@@ -67,10 +68,6 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
       <div className="hero-orb" />
 
       <div className="w-full max-w-md lux-card featured p-6 sm:p-8 relative z-10">
-        <span className="section-label">
-          {isCreatingRoom ? "[Nueva Sala]" : "[Acceso Protegido]"}
-        </span>
-
         <div className="flex items-center space-x-3 mb-5">
           <div
             className="p-3 rounded-[10px]"
@@ -86,9 +83,6 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
             <h1 className="text-xl font-bold" style={{ color: "var(--text-primary)" }}>
               {isCreatingRoom ? "Crear Contraseña de Sala" : "Panel de Control"}
             </h1>
-            <p className="text-xs" style={{ color: "var(--text-body)", fontFamily: "var(--font-mono)" }}>
-              SALA // <span style={{ color: "var(--accent-bright)" }}>{room}</span>
-            </p>
           </div>
         </div>
 
@@ -122,7 +116,7 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
             </label>
             <div className="relative">
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={
@@ -132,17 +126,23 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
                 }
                 autoFocus
                 required
-                className="w-full rounded-[10px] px-4 py-3 text-sm focus:outline-none transition-all pr-10"
+                className="w-full rounded-[10px] px-4 py-3 text-sm focus:outline-none transition-all pr-11"
                 style={{
                   backgroundColor: "var(--bg-base)",
                   border: "1px solid var(--border-medium)",
                   color: "var(--text-primary)",
                 }}
               />
-              <KeyRound
-                className="absolute right-3 top-3.5 w-4 h-4"
-                style={{ color: "var(--text-muted)" }}
-              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md transition-colors hover:opacity-90"
+                style={{ color: showPassword ? "var(--accent-bright)" : "var(--text-muted)" }}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
 
             {isCreatingRoom && (
