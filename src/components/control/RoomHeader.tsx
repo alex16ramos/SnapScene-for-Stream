@@ -72,12 +72,6 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
                 <h1 className="text-base font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
                   SnapScene
                 </h1>
-                <span
-                  className="text-[11px] font-medium"
-                  style={{ fontFamily: "var(--font-mono)", color: "var(--accent)" }}
-                >
-                  [CONTROL OBS]
-                </span>
 
                 <span
                   className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium"
@@ -130,9 +124,6 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
                   </span>
                 )}
               </div>
-              <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
-                SALA // <span style={{ color: "var(--text-primary)" }}>{room}</span>
-              </p>
             </div>
           </div>
 
