@@ -724,7 +724,6 @@ export default function HomePage() {
       {/* Bottom CTA Banner */}
       <section className="py-20 px-5 sm:px-8 max-w-5xl mx-auto w-full relative z-10">
         <div className="lux-card featured p-8 sm:p-12 text-center reveal">
-          <span className="section-label">[Listo para Transmitir]</span>
           <h2
             className="font-bold tracking-tight mb-4"
             style={{ fontSize: "var(--text-h2)", lineHeight: "1.12" }}
