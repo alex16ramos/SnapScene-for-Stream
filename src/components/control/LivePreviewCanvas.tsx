@@ -7,7 +7,6 @@ import {
   Crosshair,
   Volume2,
   Layers,
-  Maximize2,
   Trash2,
   PenTool,
   Type,
@@ -1033,44 +1032,6 @@ export function LivePreviewCanvas({
               className="absolute rounded-full border-2 border-rose-400 bg-rose-500/25 pointer-events-none z-50 shadow-lg ring-1 ring-white/60"
             />
           )}
-
-          {/* Empty state inside 1920x1080 stage */}
-          {layers.length === 0 && (!drawing || drawing.strokes?.length === 0) && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none p-4 text-center">
-              <Maximize2 className="w-16 h-16 mb-4 opacity-30" style={{ color: "var(--accent)" }} />
-              <p className="text-xl font-bold" style={{ color: "var(--text-primary)" }}>
-                Lienzo 1920×1080 Vacío
-              </p>
-              <p className="text-sm mt-1" style={{ color: "var(--text-body)" }}>
-                Añade imágenes, textos, capturas de fuente o dibuja sobre la pantalla en escala 1:1
-              </p>
-            </div>
-          )}
-
-          {/* Exact Coordinate corner labels */}
-          <div
-            className="absolute top-4 left-4 pointer-events-none text-xs px-3 py-1 rounded"
-            style={{
-              backgroundColor: "rgba(10, 9, 7, 0.85)",
-              border: "1px solid var(--border-subtle)",
-              fontFamily: "var(--font-mono)",
-              color: "var(--accent-bright)",
-            }}
-          >
-            (0, 0)
-          </div>
-
-          <div
-            className="absolute bottom-4 right-4 pointer-events-none text-xs px-3 py-1 rounded"
-            style={{
-              backgroundColor: "rgba(10, 9, 7, 0.85)",
-              border: "1px solid var(--border-subtle)",
-              fontFamily: "var(--font-mono)",
-              color: "var(--accent-bright)",
-            }}
-          >
-            (1920 × 1080)
-          </div>
         </div>
       </div>
 
