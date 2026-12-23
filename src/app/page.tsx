@@ -760,7 +760,7 @@ export default function HomePage() {
               className="font-bold tracking-tight"
               style={{ fontSize: "var(--text-h2)", lineHeight: "1.1" }}
             >
-              <span className="hl-muted">Pensado para directos reales.</span>{" "}
+              <span className="hl-muted">Pensado para tu directo.</span>{" "}
               <span className="hl-bright">Respuesta inmediata.</span>
             </h2>
             <p className="text-sm sm:text-base leading-relaxed" style={{ color: "var(--text-body)" }}>
@@ -774,13 +774,13 @@ export default function HomePage() {
               <div
                 className="text-3xl font-bold tracking-tight"
                 style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}
-                data-countup="1920"
+                data-countup="1080"
                 data-suffix="p"
               >
-                1920p
+                1080p
               </div>
               <div className="text-xs mt-1.5" style={{ color: "var(--text-body)" }}>
-                Resolución nativa horizontal sin escalado borroso
+                Lienzo Full HD 1920×1080 transparente y nítido
               </div>
             </div>
 
@@ -802,13 +802,13 @@ export default function HomePage() {
               <div
                 className="text-3xl font-bold tracking-tight"
                 style={{ fontFamily: "var(--font-mono)", color: "var(--text-primary)" }}
-                data-countup="16"
-                data-suffix=" Tonos"
+                data-countup="100"
+                data-suffix="% Web"
               >
-                16 Tonos
+                100% Web
               </div>
               <div className="text-xs mt-1.5" style={{ color: "var(--text-body)" }}>
-                Paleta rápida más selector libre para dibujar en vivo
+                Controla todo desde el navegador, sin instalar programas ni plugins
               </div>
             </div>
 
