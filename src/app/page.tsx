@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Copy,
   Check,
-  ShieldCheck,
   ChevronDown,
   Shuffle,
   Layers,
@@ -326,16 +325,6 @@ export default function HomePage() {
                   </>
                 )}
               </button>
-            </div>
-
-            <div
-              className="mt-5 pt-4 flex items-center justify-center text-xs"
-              style={{ borderTop: "1px solid var(--border-subtle)", color: "var(--text-body)" }}
-            >
-              <span className="flex items-center space-x-2">
-                <ShieldCheck className="w-4 h-4" style={{ color: "var(--success)" }} />
-                <span>Acceso protegido por contraseña</span>
-              </span>
             </div>
           </div>
         </div>
