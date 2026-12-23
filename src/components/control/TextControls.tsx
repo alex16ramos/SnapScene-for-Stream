@@ -18,6 +18,8 @@ import {
   Clock,
   ChevronUp,
   ChevronDown,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import { OverlayLayer } from "@/types";
 
@@ -268,6 +270,26 @@ export function TextControls({
                       title="Enviar atrás"
                     >
                       <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onUpdateLayer(layer.id, { is_locked: !layer.is_locked });
+                      }}
+                      className="p-1 rounded transition-colors"
+                      style={{ color: layer.is_locked ? "var(--accent-bright)" : "var(--text-muted)" }}
+                      title={
+                        layer.is_locked
+                          ? "Desfijar capa (permitir mover)"
+                          : "Fijar capa (bloquear posición)"
+                      }
+                    >
+                      {layer.is_locked ? (
+                        <Lock className="w-3.5 h-3.5" />
+                      ) : (
+                        <Unlock className="w-3.5 h-3.5" />
+                      )}
                     </button>
 
                     <button

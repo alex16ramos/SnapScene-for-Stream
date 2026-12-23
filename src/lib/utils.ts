@@ -180,6 +180,7 @@ export function normalizeLayer(l: any, index: number = 0): OverlayLayer {
     type: isText ? "text" : isWidget ? "widget" : "image",
     image_url: rawUrl,
     is_visible: l?.is_visible !== false,
+    is_locked: Boolean(l?.is_locked),
     opacity: typeof l?.opacity === "number" && !isNaN(l.opacity) ? l.opacity : 1.0,
     scale: typeof l?.scale === "number" && !isNaN(l.scale) ? l.scale : 1.0,
     scale_x: typeof l?.scale_x === "number" && !isNaN(l.scale_x) ? l.scale_x : 1.0,
@@ -225,6 +226,29 @@ export function normalizeLayer(l: any, index: number = 0): OverlayLayer {
   }
 
   return baseLayer;
+}
+
+/**
+ * Computes CSS z-index ensuring source capture layers ("widget") always stack above images and texts.
+ * - Image & Text tier: 101..470 (100 + relative, +190 when selected in preview)
+ * - Source capture tier: 501..870 (500 + relative, +190 when selected in preview)
+ */
+export function getLayerZIndex(
+  layer: OverlayLayer,
+  fallbackIndex: number = 0,
+  isSelected: boolean = false
+): number {
+  const raw =
+    typeof layer.z_index === "number" && !isNaN(layer.z_index)
+      ? layer.z_index
+      : fallbackIndex + 1;
+  const relative = Math.max(1, Math.min(180, raw));
+  const selectedBoost = isSelected ? 190 : 0;
+
+  if (layer.type === "widget") {
+    return 500 + relative + selectedBoost;
+  }
+  return 100 + relative + selectedBoost;
 }
 
 /**

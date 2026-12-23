@@ -388,6 +388,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
             type: "image",
             image_url: media.url,
             is_visible: false,
+            is_locked: false,
             opacity: 1.0,
             scale: 1.0,
             scale_x: 1.0,
@@ -431,6 +432,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
           text_align: "center",
           bg_color: "transparent",
           is_visible: false,
+          is_locked: false,
           opacity: 1.0,
           scale: 1.0,
           scale_x: 1.0,
@@ -471,6 +473,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
           widget_radius: 12,
           widget_reload_id: 1,
           is_visible: false,
+          is_locked: false,
           opacity: 1.0,
           scale: 1.0,
           scale_x: 1.0,
@@ -567,7 +570,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
         const fullList = [...newLayers, ...missing];
         const updated = fullList.map((l, index) => ({
           ...l,
-          z_index: (fullList.length - index) * 10,
+          z_index: (fullList.length - index) * 2,
         }));
         broadcastAndPersistLayers(updated);
         return updated;
@@ -592,9 +595,27 @@ export function ControlPanel({ room }: ControlPanelProps) {
     [selectedLayerId, broadcastAndPersistLayers]
   );
 
+  const handleLockToggle = useCallback(
+    (layerId?: string) => {
+      const targetId = layerId || selectedLayerId;
+      if (!targetId) return;
+
+      setLayers((prevLayers) => {
+        const updated = prevLayers.map((l) =>
+          l.id === targetId ? { ...l, is_locked: !l.is_locked } : l
+        );
+        broadcastAndPersistLayers(updated);
+        return updated;
+      });
+    },
+    [selectedLayerId, broadcastAndPersistLayers]
+  );
+
   const handleQuickPosition = useCallback(
     (posX: number, posY: number) => {
       if (!selectedLayerId) return;
+      const targetLayer = layersRef.current.find((l) => l.id === selectedLayerId);
+      if (targetLayer?.is_locked) return;
       handleUpdateLayer(selectedLayerId, { pos_x: posX, pos_y: posY });
     },
     [selectedLayerId, handleUpdateLayer]
@@ -1105,6 +1126,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
               onUpdateLayer={handleUpdateLayer}
               onQuickPosition={handleQuickPosition}
               onVisibilityToggle={handleVisibilityToggle}
+              onLockToggle={handleLockToggle}
               onDeleteLayer={handleRemoveLayer}
               onAddDrawingStroke={handleAddDrawingStroke}
               onEraseDrawingAt={handleEraseDrawingAt}

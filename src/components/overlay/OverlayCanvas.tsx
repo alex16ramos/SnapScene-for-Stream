@@ -9,6 +9,7 @@ import {
   getDrawingFromState,
   normalizeLayer,
   normalizeDrawing,
+  getLayerZIndex,
 } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { OverlayAudio, OverlayAudioHandle } from "./OverlayAudio";
@@ -239,7 +240,7 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
                 opacity: layer.opacity,
                 transform: `translate(-50%, -50%) scale(${sx}, ${sy})`,
                 transformOrigin: "center center",
-                zIndex: layer.z_index || index + 1,
+                zIndex: getLayerZIndex(layer, index, false),
                 width: "max-content",
                 transition:
                   layer.type === "widget"
@@ -320,7 +321,7 @@ export function OverlayCanvas({ room }: OverlayCanvasProps) {
           <svg
             className="absolute inset-0 w-[1920px] h-[1080px] pointer-events-none select-none"
             viewBox="0 0 1920 1080"
-            style={{ opacity: drawing.opacity, zIndex: 30 }}
+            style={{ opacity: drawing.opacity, zIndex: 900 }}
           >
             {drawing.strokes.map((stroke, idx) => {
               if (!stroke.points || stroke.points.length === 0) return null;

@@ -16,6 +16,7 @@ export interface OverlayLayer {
   type?: LayerType;         // 'image' | 'text' (defaults to 'image')
   image_url: string;        // URL of image or GIF (for text, optional or empty)
   is_visible: boolean;      // Visibility toggle on overlay
+  is_locked?: boolean;      // Lock toggle (prevents dragging/resizing and passes pointer events through)
   opacity: number;          // 0.00 to 1.00
   scale: number;            // 0.10 to 4.00 (uniform scale)
   scale_x?: number;         // 0.10 to 4.00 (width scale, defaults to 1.0)

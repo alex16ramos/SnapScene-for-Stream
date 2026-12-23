@@ -11,9 +11,11 @@ import {
   PenTool,
   Type,
   Globe,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import { OverlayState, OverlayLayer, DrawingLayer, DrawingStroke } from "@/types";
-import { extractMediaName } from "@/lib/utils";
+import { extractMediaName, getLayerZIndex } from "@/lib/utils";
 
 interface LivePreviewCanvasProps {
   state: OverlayState;
@@ -29,6 +31,7 @@ interface LivePreviewCanvasProps {
   onUpdateLayer: (layerId: string, partial: Partial<OverlayLayer>) => void;
   onQuickPosition: (posX: number, posY: number) => void;
   onVisibilityToggle: (layerId?: string) => void;
+  onLockToggle?: (layerId?: string) => void;
   onDeleteLayer?: (layerId: string) => void;
   onAddDrawingStroke?: (stroke: DrawingStroke) => void;
   onEraseDrawingAt?: (x: number, y: number, radius: number) => void;
@@ -49,6 +52,7 @@ export function LivePreviewCanvas({
   onUpdateLayer,
   onQuickPosition,
   onVisibilityToggle,
+  onLockToggle,
   onDeleteLayer,
   onAddDrawingStroke,
   onEraseDrawingAt,
@@ -96,7 +100,7 @@ export function LivePreviewCanvas({
 
   // Window-level smooth delta dragging
   const handleLayerPointerDown = (e: React.PointerEvent, layer: OverlayLayer) => {
-    if (isDrawingModeActive) return; // Prioritize drawing if drawing mode is active
+    if (isDrawingModeActive || layer.is_locked) return; // Prioritize drawing or pass through locked layers
     e.preventDefault();
     e.stopPropagation();
     onSelectLayer(layer.id);
@@ -140,6 +144,7 @@ export function LivePreviewCanvas({
     layer: OverlayLayer,
     corner: "top-left" | "top-right" | "bottom-left" | "bottom-right"
   ) => {
+    if (layer.is_locked) return;
     e.preventDefault();
     e.stopPropagation();
     setIsInteracting(true);
@@ -250,6 +255,7 @@ export function LivePreviewCanvas({
     layer: OverlayLayer,
     edge: "left" | "right"
   ) => {
+    if (layer.is_locked) return;
     e.preventDefault();
     e.stopPropagation();
     setIsInteracting(true);
@@ -330,6 +336,7 @@ export function LivePreviewCanvas({
     layer: OverlayLayer,
     edge: "top" | "bottom"
   ) => {
+    if (layer.is_locked) return;
     e.preventDefault();
     e.stopPropagation();
     setIsInteracting(true);
@@ -664,7 +671,7 @@ export function LivePreviewCanvas({
           </div>
 
           {/* Render All Layers (Images, Text Boxes & Widgets) at Exact 1920x1080 Dimensions */}
-          {layers.map((layer) => {
+          {layers.map((layer, index) => {
             if (layer.type === "widget" && !layer.widget_url) return null;
             if (layer.type !== "text" && layer.type !== "widget" && !layer.image_url) return null;
             const isSelected = selectedLayer?.id === layer.id;
@@ -679,20 +686,22 @@ export function LivePreviewCanvas({
                 data-layer-id={layer.id}
                 onPointerDown={(e) => handleLayerPointerDown(e, layer)}
                 onClick={(e) => {
-                  if (isDrawingModeActive) return;
+                  if (isDrawingModeActive || layer.is_locked) return;
                   e.stopPropagation();
                   onSelectLayer(layer.id);
                 }}
                 className={`absolute will-change-transform ${
                   isDrawingModeActive
                     ? "cursor-crosshair pointer-events-none"
+                    : layer.is_locked
+                    ? "cursor-default pointer-events-none"
                     : "cursor-grab active:cursor-grabbing pointer-events-auto"
                 } ${layer.is_visible ? "opacity-100" : isSelected ? "opacity-85" : "opacity-40 grayscale"}`}
                 style={{
                   left: `${(layer.pos_x / 100) * 1920}px`,
                   top: `${(layer.pos_y / 100) * 1080}px`,
                   transform: `translate(-50%, -50%) scale(${sx}, ${sy})`,
-                  zIndex: isSelected ? 40 : layer.z_index || 10,
+                  zIndex: getLayerZIndex(layer, index, isSelected),
                   width: "max-content",
                 }}
               >
@@ -700,25 +709,44 @@ export function LivePreviewCanvas({
                 <div
                   className={`relative group rounded transition-all ${
                     isSelected
-                      ? layer.is_visible
+                      ? layer.is_visible && !layer.is_locked
                         ? "ring-2 ring-amber-400 shadow-2xl"
                         : "ring-2 ring-dashed ring-amber-400 shadow-2xl"
                       : !layer.is_visible
                       ? "ring-1 ring-dashed ring-stone-600/70"
+                      : layer.is_locked
+                      ? ""
                       : "hover:ring-1 hover:ring-amber-400/60"
                   }`}
                 >
-                  {/* Badge for hidden layer when selected */}
-                  {isSelected && !layer.is_visible && (
+                  {/* Badges for hidden and/or locked layer when selected */}
+                  {isSelected && (!layer.is_visible || layer.is_locked) && (
                     <div
                       style={{
                         transform: `scale(${invSx}, ${invSy})`,
                         transformOrigin: "bottom left",
                       }}
-                      className="absolute -top-6 left-0 text-[10px] bg-amber-500 text-slate-950 font-bold px-1.5 py-0.5 rounded shadow pointer-events-none uppercase tracking-wider whitespace-nowrap z-50 flex items-center space-x-1"
+                      className="absolute -top-6 left-0 flex items-center gap-1 pointer-events-none whitespace-nowrap z-50"
                     >
-                      <EyeOff className="w-2.5 h-2.5" />
-                      <span>Oculto en OBS</span>
+                      {!layer.is_visible && (
+                        <div className="text-[10px] bg-amber-500 text-slate-950 font-bold px-1.5 py-0.5 rounded shadow uppercase tracking-wider flex items-center space-x-1">
+                          <EyeOff className="w-2.5 h-2.5" />
+                          <span>Oculto en OBS</span>
+                        </div>
+                      )}
+                      {layer.is_locked && (
+                        <div
+                          className="text-[10px] font-bold px-1.5 py-0.5 rounded shadow uppercase tracking-wider flex items-center space-x-1"
+                          style={{
+                            backgroundColor: "rgba(10, 9, 7, 0.92)",
+                            border: "1px solid var(--border-accent)",
+                            color: "var(--accent-bright)",
+                          }}
+                        >
+                          <Lock className="w-2.5 h-2.5" />
+                          <span>Fijado</span>
+                        </div>
+                      )}
                     </div>
                   )}
                   {/* TEXT LAYER RENDERING */}
@@ -813,7 +841,7 @@ export function LivePreviewCanvas({
                   )}
 
                   {/* Resizing Handles when Selected (8 tiradores: 4 esquinas + 4 bordes de alto y ancho) */}
-                  {isSelected && !isDrawingModeActive && (
+                  {isSelected && !isDrawingModeActive && !layer.is_locked && (
                     <>
                       {/* Top-Left Corner */}
                       <div
@@ -952,7 +980,7 @@ export function LivePreviewCanvas({
                   : isDrawingModeActive
                   ? Math.max(0.7, (drawing.opacity || 1.0) * 0.85)
                   : (drawing.opacity || 1.0) * 0.35,
-                zIndex: 35,
+                zIndex: 900,
               }}
             >
               {drawing.strokes?.map((stroke, idx) => {
@@ -1028,8 +1056,9 @@ export function LivePreviewCanvas({
                 width: `${Math.max(32, (strokeWidth || 8) * 3) * 2}px`,
                 height: `${Math.max(32, (strokeWidth || 8) * 3) * 2}px`,
                 transform: "translate(-50%, -50%)",
+                zIndex: 950,
               }}
-              className="absolute rounded-full border-2 border-rose-400 bg-rose-500/25 pointer-events-none z-50 shadow-lg ring-1 ring-white/60"
+              className="absolute rounded-full border-2 border-rose-400 bg-rose-500/25 pointer-events-none shadow-lg ring-1 ring-white/60"
             />
           )}
         </div>
@@ -1098,9 +1127,49 @@ export function LivePreviewCanvas({
           <div className="flex items-center space-x-2">
             <button
               onClick={() => onQuickPosition(50, 50)}
-              className="btn btn-secondary btn-sm px-2.5 py-1 text-xs"
+              disabled={Boolean(selectedLayer.is_locked)}
+              className="btn btn-secondary btn-sm px-2.5 py-1 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Centrar
+            </button>
+
+            <button
+              onClick={() =>
+                onLockToggle
+                  ? onLockToggle(selectedLayer.id)
+                  : onUpdateLayer(selectedLayer.id, { is_locked: !selectedLayer.is_locked })
+              }
+              className="flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
+              style={
+                selectedLayer.is_locked
+                  ? {
+                      backgroundColor: "var(--accent-subtle)",
+                      color: "var(--accent-bright)",
+                      border: "1px solid var(--border-accent)",
+                    }
+                  : {
+                      backgroundColor: "var(--bg-surface)",
+                      color: "var(--text-body)",
+                      border: "1px solid var(--border-subtle)",
+                    }
+              }
+              title={
+                selectedLayer.is_locked
+                  ? "Desfijar capa (permitir mover)"
+                  : "Fijar capa (bloquear posición)"
+              }
+            >
+              {selectedLayer.is_locked ? (
+                <>
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Fijado</span>
+                </>
+              ) : (
+                <>
+                  <Unlock className="w-3.5 h-3.5" />
+                  <span>Fijar</span>
+                </>
+              )}
             </button>
 
             <button

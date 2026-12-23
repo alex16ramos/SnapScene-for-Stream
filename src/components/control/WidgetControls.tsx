@@ -19,6 +19,8 @@ import {
   Gamepad2,
   MessageSquare,
   PanelBottom,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import { OverlayLayer } from "@/types";
 import { sanitizeWidgetUrl, detectWidgetName } from "@/lib/utils";
@@ -120,16 +122,20 @@ export function WidgetControls({
   const handleMoveLayer = (idx: number, direction: "up" | "down", e: React.MouseEvent) => {
     e.stopPropagation();
     if (!onReorderLayers) return;
-    const targetLayer = sourceLayers[idx];
-    if (!targetLayer) return;
+    const neighborIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (neighborIdx < 0 || neighborIdx >= sourceLayers.length) return;
 
-    const allIdx = layers.findIndex((l) => l.id === targetLayer.id);
-    const targetIdx = direction === "up" ? allIdx - 1 : allIdx + 1;
-    if (targetIdx < 0 || targetIdx >= layers.length) return;
+    const currentLayer = sourceLayers[idx];
+    const neighborLayer = sourceLayers[neighborIdx];
+    const allCurrentIdx = layers.findIndex((l) => l.id === currentLayer.id);
+    const allNeighborIdx = layers.findIndex((l) => l.id === neighborLayer.id);
+    if (allCurrentIdx < 0 || allNeighborIdx < 0) return;
 
     const newLayers = [...layers];
-    const [moved] = newLayers.splice(allIdx, 1);
-    newLayers.splice(targetIdx, 0, moved);
+    [newLayers[allCurrentIdx], newLayers[allNeighborIdx]] = [
+      newLayers[allNeighborIdx],
+      newLayers[allCurrentIdx],
+    ];
     onReorderLayers(newLayers);
   };
 
@@ -348,6 +354,27 @@ export function WidgetControls({
                       title="Enviar atrás"
                     >
                       <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onUpdateLayer(layer.id, { is_locked: !layer.is_locked });
+                      }}
+                      className="p-1 rounded transition-colors"
+                      style={{ color: layer.is_locked ? "var(--accent-bright)" : "var(--text-muted)" }}
+                      title={
+                        layer.is_locked
+                          ? "Desfijar capa (permitir mover)"
+                          : "Fijar capa (bloquear posición)"
+                      }
+                    >
+                      {layer.is_locked ? (
+                        <Lock className="w-3.5 h-3.5" />
+                      ) : (
+                        <Unlock className="w-3.5 h-3.5" />
+                      )}
                     </button>
 
                     <button
