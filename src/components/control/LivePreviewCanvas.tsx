@@ -508,17 +508,6 @@ export function LivePreviewCanvas({
             style={{ color: "var(--text-primary)" }}
           >
             <span>Lienzo OBS 1920x1080</span>
-            <span
-              className="text-xs px-2 py-0.5 rounded font-semibold"
-              style={{
-                fontFamily: "var(--font-mono)",
-                backgroundColor: "var(--accent-subtle)",
-                color: "var(--accent-bright)",
-                border: "1px solid var(--border-accent)",
-              }}
-            >
-              Escala 1:1
-            </span>
           </h2>
         </div>
 
