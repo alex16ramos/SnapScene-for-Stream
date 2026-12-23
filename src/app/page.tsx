@@ -258,8 +258,8 @@ export default function HomePage() {
             className="text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-10 reveal visible"
             style={{ color: "var(--text-body)" }}
           >
-            Un solo enlace transparente en OBS para gestionar imágenes, GIFs, cuadros de texto,
-            capturas de fuente, pizarra en vivo y alertas de sonido con total precisión.
+            Un solo enlace para gestionar imágenes, GIFs, cuadros de texto, capturas de fuente,
+            una pizarra y sonidos.
           </p>
 
           {/* Primary Interactive Room Launcher Card */}
