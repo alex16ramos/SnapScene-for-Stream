@@ -18,6 +18,10 @@ export const metadata: Metadata = {
   title: "SnapScene for Stream | Control de Overlays en Vivo para OBS",
   description:
     "Controla imágenes, textos, dibujos, capturas de fuente y alertas de sonido en tiempo real sobre tu transmisión de OBS desde un único enlace.",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
   openGraph: {
     title: "SnapScene for Stream | Control de Overlays en Vivo para OBS",
     description:

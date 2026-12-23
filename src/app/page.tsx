@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Radio,
   ArrowRight,
   Copy,
   Check,
@@ -262,14 +261,18 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between relative">
           <Link href="/" className="flex items-center space-x-3 group">
             <div
-              className="w-9 h-9 rounded-[10px] flex items-center justify-center transition-transform group-hover:scale-105"
+              className="w-10 h-10 p-1 rounded-[10px] overflow-hidden flex items-center justify-center transition-transform group-hover:scale-105"
               style={{
                 background: "var(--bg-card)",
                 border: "1px solid var(--border-accent)",
                 boxShadow: "0 0 18px rgba(212, 160, 60, 0.20)",
               }}
             >
-              <Radio className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
+              <img
+                src="/logo.png"
+                alt="SnapScene"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div className="flex items-baseline space-x-2">
               <span

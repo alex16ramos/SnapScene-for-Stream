@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Copy,
   Check,
-  Radio,
   AlertOctagon,
   ExternalLink,
   HelpCircle,
@@ -57,7 +56,7 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
           <div className="flex items-center space-x-3">
             <Link
               href="/"
-              className="w-9 h-9 rounded-[10px] flex items-center justify-center transition-transform hover:scale-105"
+              className="w-10 h-10 p-1 rounded-[10px] overflow-hidden flex items-center justify-center transition-transform hover:scale-105"
               style={{
                 backgroundColor: "var(--bg-card)",
                 border: "1px solid var(--border-accent)",
@@ -65,7 +64,11 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
               }}
               title="Volver al inicio"
             >
-              <Radio className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
+              <img
+                src="/logo.png"
+                alt="SnapScene"
+                className="w-full h-full object-contain"
+              />
             </Link>
             <div>
               <div className="flex items-center flex-wrap gap-2">
