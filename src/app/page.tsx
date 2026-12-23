@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Copy,
   Check,
-  ExternalLink,
   ShieldCheck,
   ChevronDown,
   Shuffle,
@@ -330,22 +329,13 @@ export default function HomePage() {
             </div>
 
             <div
-              className="mt-5 pt-4 flex items-center justify-between text-xs"
+              className="mt-5 pt-4 flex items-center justify-center text-xs"
               style={{ borderTop: "1px solid var(--border-subtle)", color: "var(--text-body)" }}
             >
               <span className="flex items-center space-x-2">
                 <ShieldCheck className="w-4 h-4" style={{ color: "var(--success)" }} />
                 <span>Acceso protegido por contraseña</span>
               </span>
-              <Link
-                href={`/overlay/${cleanRoom}`}
-                target="_blank"
-                className="flex items-center space-x-1.5 transition-colors hover:underline"
-                style={{ color: "var(--accent-bright)" }}
-              >
-                <span>Vista previa OBS</span>
-                <ExternalLink className="w-3 h-3" />
-              </Link>
             </div>
           </div>
         </div>
@@ -723,9 +713,8 @@ export default function HomePage() {
                     {item.q}
                   </span>
                   <ChevronDown
-                    className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
+                    className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""
+                      }`}
                     style={{ color: "var(--accent)" }}
                   />
                 </button>
