@@ -489,26 +489,53 @@ export function LivePreviewCanvas({
   const visibleLayersCount = layers.filter((l) => l.is_visible).length;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col space-y-3">
+    <div className="lux-card p-4 sm:p-5 flex flex-col space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center space-x-2.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-          <h2 className="text-sm font-bold text-white tracking-wide uppercase flex items-center space-x-2">
+          <div
+            className="w-2.5 h-2.5 rounded-full animate-pulse"
+            style={{ backgroundColor: "var(--success)" }}
+          />
+          <h2
+            className="text-sm font-bold tracking-wide uppercase flex items-center space-x-2"
+            style={{ color: "var(--text-primary)" }}
+          >
             <span>Lienzo OBS 1920x1080</span>
-            <span className="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30">
-              Escala 1:1 con OBS
+            <span
+              className="text-xs px-2 py-0.5 rounded font-semibold"
+              style={{
+                fontFamily: "var(--font-mono)",
+                backgroundColor: "var(--accent-subtle)",
+                color: "var(--accent-bright)",
+                border: "1px solid var(--border-accent)",
+              }}
+            >
+              Escala 1:1
             </span>
           </h2>
         </div>
 
         <div className="flex items-center space-x-2">
           {isDrawingModeActive && (
-            <span className="flex items-center space-x-1 text-xs font-bold text-pink-400 bg-pink-500/15 border border-pink-500/30 px-2.5 py-0.5 rounded-full animate-pulse">
+            <span
+              className="flex items-center space-x-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full animate-pulse"
+              style={{
+                backgroundColor: "var(--accent-subtle)",
+                color: "var(--accent-bright)",
+                border: "1px solid var(--border-accent)",
+              }}
+            >
               <PenTool className="w-3.5 h-3.5" />
               <span>Modo Dibujo Activo</span>
               {!drawing?.is_visible && (
-                <span className="ml-1 text-[10px] text-amber-300 font-medium bg-amber-500/25 px-1.5 py-0.5 rounded border border-amber-500/40">
+                <span
+                  className="ml-1 text-[10px] font-medium px-1.5 py-0.5 rounded"
+                  style={{
+                    backgroundColor: "rgba(212, 160, 60, 0.25)",
+                    color: "var(--text-primary)",
+                  }}
+                >
                   Oculto en OBS
                 </span>
               )}
@@ -516,14 +543,29 @@ export function LivePreviewCanvas({
           )}
 
           {state.audio_status === "playing" && (
-            <span className="flex items-center space-x-1 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full animate-pulse">
+            <span
+              className="flex items-center space-x-1 text-xs font-semibold px-2.5 py-0.5 rounded-full animate-pulse"
+              style={{
+                backgroundColor: "rgba(61, 158, 92, 0.12)",
+                color: "var(--success)",
+                border: "1px solid rgba(61, 158, 92, 0.35)",
+              }}
+            >
               <Volume2 className="w-3.5 h-3.5" />
               <span>Audio Activo</span>
             </span>
           )}
 
-          <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-medium flex items-center space-x-1.5">
-            <Layers className="w-3.5 h-3.5 text-indigo-400" />
+          <span
+            className="text-xs px-2.5 py-1 rounded-lg font-medium flex items-center space-x-1.5"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              color: "var(--text-body)",
+              border: "1px solid var(--border-subtle)",
+              fontFamily: "var(--font-mono)",
+            }}
+          >
+            <Layers className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
             <span>{visibleLayersCount} en pantalla</span>
           </span>
         </div>
@@ -537,7 +579,7 @@ export function LivePreviewCanvas({
             onSelectLayer(null);
           }
         }}
-        className={`relative w-full aspect-[16/9] bg-slate-950 rounded-xl overflow-hidden shadow-2xl select-none ring-2 ring-indigo-500/40 border-2 border-indigo-400/30 ${
+        className={`relative w-full aspect-[16/9] rounded-xl overflow-hidden shadow-2xl select-none ${
           isDrawingModeActive
             ? "cursor-crosshair"
             : isInteracting
@@ -545,11 +587,14 @@ export function LivePreviewCanvas({
             : "cursor-default"
         }`}
         style={{
+          backgroundColor: "#0a0907",
+          border: "1px solid var(--border-accent)",
+          boxShadow: "0 0 28px rgba(212, 160, 60, 0.10), inset 0 1px 0 rgba(255, 248, 230, 0.08)",
           backgroundImage: `
-            linear-gradient(45deg, #090e1a 25%, transparent 25%),
-            linear-gradient(-45deg, #090e1a 25%, transparent 25%),
-            linear-gradient(45deg, transparent 75%, #090e1a 75%),
-            linear-gradient(-45deg, transparent 75%, #090e1a 75%)
+            linear-gradient(45deg, #13110e 25%, transparent 25%),
+            linear-gradient(-45deg, #13110e 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, #13110e 75%),
+            linear-gradient(-45deg, transparent 75%, #13110e 75%)
           `,
           backgroundSize: "24px 24px",
           backgroundPosition: "0 0, 0 12px, 12px -12px, -12px 0px",
@@ -590,21 +635,33 @@ export function LivePreviewCanvas({
           }}
         >
           {/* Border of the 1920x1080 canvas */}
-          <div className="absolute inset-0 pointer-events-none border-2 border-indigo-500/60" />
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{ border: "2px solid rgba(212, 160, 60, 0.35)" }}
+          />
 
           {/* Subtle Guidelines (Center & Thirds) */}
-          <div className="absolute inset-0 pointer-events-none opacity-20">
-            <div className="absolute left-1/2 top-0 bottom-0 w-[2px] bg-indigo-400/60 -translate-x-1/2" />
-            <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-indigo-400/60 -translate-y-1/2" />
-            <div className="absolute left-1/3 top-0 bottom-0 w-[1px] bg-slate-600/30 -translate-x-1/2" />
-            <div className="absolute left-2/3 top-0 bottom-0 w-[1px] bg-slate-600/30 -translate-x-1/2" />
-            <div className="absolute top-1/3 left-0 right-0 h-[1px] bg-slate-600/30 -translate-y-1/2" />
-            <div className="absolute top-2/3 left-0 right-0 h-[1px] bg-slate-600/30 -translate-y-1/2" />
+          <div className="absolute inset-0 pointer-events-none opacity-25">
+            <div
+              className="absolute left-1/2 top-0 bottom-0 w-[2px] -translate-x-1/2"
+              style={{ backgroundColor: "rgba(212, 160, 60, 0.55)" }}
+            />
+            <div
+              className="absolute top-1/2 left-0 right-0 h-[2px] -translate-y-1/2"
+              style={{ backgroundColor: "rgba(212, 160, 60, 0.55)" }}
+            />
+            <div className="absolute left-1/3 top-0 bottom-0 w-[1px] bg-stone-600/30 -translate-x-1/2" />
+            <div className="absolute left-2/3 top-0 bottom-0 w-[1px] bg-stone-600/30 -translate-x-1/2" />
+            <div className="absolute top-1/3 left-0 right-0 h-[1px] bg-stone-600/30 -translate-y-1/2" />
+            <div className="absolute top-2/3 left-0 right-0 h-[1px] bg-stone-600/30 -translate-y-1/2" />
           </div>
 
           {/* Center Crosshair */}
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none text-slate-700">
-            <Crosshair className="w-10 h-10 opacity-30" />
+          <div
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+            style={{ color: "var(--text-muted)" }}
+          >
+            <Crosshair className="w-10 h-10 opacity-35" />
           </div>
 
           {/* Render All Layers (Images, Text Boxes & Widgets) at Exact 1920x1080 Dimensions */}
@@ -645,11 +702,11 @@ export function LivePreviewCanvas({
                   className={`relative group rounded transition-all ${
                     isSelected
                       ? layer.is_visible
-                        ? "ring-2 ring-indigo-400 shadow-2xl"
+                        ? "ring-2 ring-amber-400 shadow-2xl"
                         : "ring-2 ring-dashed ring-amber-400 shadow-2xl"
                       : !layer.is_visible
-                      ? "ring-1 ring-dashed ring-slate-600/70"
-                      : "hover:ring-1 hover:ring-indigo-400/60"
+                      ? "ring-1 ring-dashed ring-stone-600/70"
+                      : "hover:ring-1 hover:ring-amber-400/60"
                   }`}
                 >
                   {/* Badge for hidden layer when selected */}
@@ -696,7 +753,7 @@ export function LivePreviewCanvas({
                       {layer.text || "Texto"}
                     </div>
                   ) : layer.type === "widget" ? (
-                    /* WIDGET / BOTRIX IFRAME LAYER RENDERING */
+                    /* SOURCE CAPTURE IFRAME LAYER RENDERING */
                     <div
                       data-widget-content="true"
                       style={{
@@ -708,18 +765,18 @@ export function LivePreviewCanvas({
                         WebkitBackdropFilter: layer.widget_blur ? "blur(12px)" : undefined,
                         borderRadius: `${layer.widget_radius ?? 12}px`,
                         overflow: "hidden",
+                        border:
+                          !isSelected && (layer.widget_bg || "transparent") === "transparent"
+                            ? "1px dashed rgba(212, 160, 60, 0.45)"
+                            : undefined,
                       }}
-                      className={`relative select-none ${
-                        !isSelected && (layer.widget_bg || "transparent") === "transparent"
-                          ? "ring-1 ring-dashed ring-cyan-400/50 bg-cyan-950/10"
-                          : ""
-                      }`}
+                      className="relative select-none"
                     >
-                      {/* Live Widget Iframe (pointer-events-none so dragging always works cleanly) */}
+                      {/* Live Source Iframe (pointer-events-none so dragging always works cleanly) */}
                       <iframe
                         key={`${layer.id}-${layer.widget_reload_id || 1}`}
                         src={layer.widget_url}
-                        title={layer.name || "Widget"}
+                        title={layer.name || "Fuente"}
                         allow="autoplay; encrypted-media"
                         className="w-full h-full border-0 bg-transparent pointer-events-none select-none"
                       />
@@ -729,11 +786,14 @@ export function LivePreviewCanvas({
                         style={{
                           transform: `scale(${invSx}, ${invSy})`,
                           transformOrigin: "top right",
+                          backgroundColor: "rgba(10, 9, 7, 0.82)",
+                          border: "1px solid var(--border-accent)",
+                          color: "var(--accent-bright)",
                         }}
-                        className="absolute top-2 right-2 px-2 py-0.5 rounded bg-slate-950/75 border border-cyan-500/40 text-[11px] font-semibold text-cyan-300 pointer-events-none flex items-center space-x-1 opacity-80"
+                        className="absolute top-2 right-2 px-2 py-0.5 rounded text-[11px] font-semibold pointer-events-none flex items-center space-x-1 opacity-85"
                       >
                         <Globe className="w-3 h-3" />
-                        <span>{layer.name || "Widget"}</span>
+                        <span>{layer.name || "Fuente"}</span>
                       </div>
                     </div>
                   ) : (
@@ -764,8 +824,10 @@ export function LivePreviewCanvas({
                           left: 0,
                           transform: `translate(-50%, -50%) scale(${invSx}, ${invSy})`,
                           transformOrigin: "center center",
+                          backgroundColor: "var(--accent)",
+                          borderColor: "var(--text-primary)",
                         }}
-                        className="absolute w-5 h-5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-nwse-resize shadow-xl z-50 pointer-events-auto transition-colors"
+                        className="absolute w-5 h-5 hover:scale-110 border-2 rounded-full cursor-nwse-resize shadow-xl z-50 pointer-events-auto transition-transform"
                         title="Escala proporcional"
                       />
 
@@ -777,8 +839,10 @@ export function LivePreviewCanvas({
                           right: 0,
                           transform: `translate(50%, -50%) scale(${invSx}, ${invSy})`,
                           transformOrigin: "center center",
+                          backgroundColor: "var(--accent)",
+                          borderColor: "var(--text-primary)",
                         }}
-                        className="absolute w-5 h-5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-nesw-resize shadow-xl z-50 pointer-events-auto transition-colors"
+                        className="absolute w-5 h-5 hover:scale-110 border-2 rounded-full cursor-nesw-resize shadow-xl z-50 pointer-events-auto transition-transform"
                         title="Escala proporcional"
                       />
 
@@ -790,8 +854,10 @@ export function LivePreviewCanvas({
                           left: 0,
                           transform: `translate(-50%, 50%) scale(${invSx}, ${invSy})`,
                           transformOrigin: "center center",
+                          backgroundColor: "var(--accent)",
+                          borderColor: "var(--text-primary)",
                         }}
-                        className="absolute w-5 h-5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-nesw-resize shadow-xl z-50 pointer-events-auto transition-colors"
+                        className="absolute w-5 h-5 hover:scale-110 border-2 rounded-full cursor-nesw-resize shadow-xl z-50 pointer-events-auto transition-transform"
                         title="Escala proporcional"
                       />
 
@@ -803,8 +869,10 @@ export function LivePreviewCanvas({
                           right: 0,
                           transform: `translate(50%, 50%) scale(${invSx}, ${invSy})`,
                           transformOrigin: "center center",
+                          backgroundColor: "var(--accent)",
+                          borderColor: "var(--text-primary)",
                         }}
-                        className="absolute w-5 h-5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-nwse-resize shadow-xl z-50 pointer-events-auto transition-colors"
+                        className="absolute w-5 h-5 hover:scale-110 border-2 rounded-full cursor-nwse-resize shadow-xl z-50 pointer-events-auto transition-transform"
                         title="Escala proporcional"
                       />
 
@@ -816,8 +884,10 @@ export function LivePreviewCanvas({
                           left: "50%",
                           transform: `translate(-50%, -50%) scale(${invSx}, ${invSy})`,
                           transformOrigin: "center center",
+                          backgroundColor: "var(--accent)",
+                          borderColor: "var(--text-primary)",
                         }}
-                        className="absolute w-8 h-3.5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-ns-resize shadow-lg z-50 pointer-events-auto transition-colors"
+                        className="absolute w-8 h-3.5 hover:scale-110 border-2 rounded-full cursor-ns-resize shadow-lg z-50 pointer-events-auto transition-transform"
                         title="Tirador de Alto (estirar/achicar vertical)"
                       />
 
@@ -829,8 +899,10 @@ export function LivePreviewCanvas({
                           left: "50%",
                           transform: `translate(-50%, 50%) scale(${invSx}, ${invSy})`,
                           transformOrigin: "center center",
+                          backgroundColor: "var(--accent)",
+                          borderColor: "var(--text-primary)",
                         }}
-                        className="absolute w-8 h-3.5 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-ns-resize shadow-lg z-50 pointer-events-auto transition-colors"
+                        className="absolute w-8 h-3.5 hover:scale-110 border-2 rounded-full cursor-ns-resize shadow-lg z-50 pointer-events-auto transition-transform"
                         title="Tirador de Alto (estirar/achicar vertical)"
                       />
 
@@ -842,8 +914,10 @@ export function LivePreviewCanvas({
                           left: 0,
                           transform: `translate(-50%, -50%) scale(${invSx}, ${invSy})`,
                           transformOrigin: "center center",
+                          backgroundColor: "var(--accent)",
+                          borderColor: "var(--text-primary)",
                         }}
-                        className="absolute w-3.5 h-8 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-ew-resize shadow-lg z-50 pointer-events-auto transition-colors"
+                        className="absolute w-3.5 h-8 hover:scale-110 border-2 rounded-full cursor-ew-resize shadow-lg z-50 pointer-events-auto transition-transform"
                         title="Tirador de Ancho (estirar/achicar horizontal)"
                       />
 
@@ -855,8 +929,10 @@ export function LivePreviewCanvas({
                           right: 0,
                           transform: `translate(50%, -50%) scale(${invSx}, ${invSy})`,
                           transformOrigin: "center center",
+                          backgroundColor: "var(--accent)",
+                          borderColor: "var(--text-primary)",
                         }}
-                        className="absolute w-3.5 h-8 bg-indigo-500 hover:bg-white border-2 border-white rounded-full cursor-ew-resize shadow-lg z-50 pointer-events-auto transition-colors"
+                        className="absolute w-3.5 h-8 hover:scale-110 border-2 rounded-full cursor-ew-resize shadow-lg z-50 pointer-events-auto transition-transform"
                         title="Tirador de Ancho (estirar/achicar horizontal)"
                       />
                     </>
@@ -960,21 +1036,39 @@ export function LivePreviewCanvas({
 
           {/* Empty state inside 1920x1080 stage */}
           {layers.length === 0 && (!drawing || drawing.strokes?.length === 0) && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 pointer-events-none p-4 text-center">
-              <Maximize2 className="w-16 h-16 mb-4 opacity-30 text-indigo-400" />
-              <p className="text-xl font-bold text-slate-300">Lienzo 1920x1080 Vacío</p>
-              <p className="text-sm text-slate-500 mt-1">
-                Añade imágenes, cuadros de texto o dibuja con el lápiz para proyectar en escala 1:1
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none p-4 text-center">
+              <Maximize2 className="w-16 h-16 mb-4 opacity-30" style={{ color: "var(--accent)" }} />
+              <p className="text-xl font-bold" style={{ color: "var(--text-primary)" }}>
+                Lienzo 1920×1080 Vacío
+              </p>
+              <p className="text-sm mt-1" style={{ color: "var(--text-body)" }}>
+                Añade imágenes, textos, capturas de fuente o dibuja sobre la pantalla en escala 1:1
               </p>
             </div>
           )}
 
           {/* Exact Coordinate corner labels */}
-          <div className="absolute top-4 left-4 pointer-events-none bg-slate-900/90 backdrop-blur-sm border border-slate-800 text-xs font-mono text-indigo-400 px-3 py-1 rounded">
+          <div
+            className="absolute top-4 left-4 pointer-events-none text-xs px-3 py-1 rounded"
+            style={{
+              backgroundColor: "rgba(10, 9, 7, 0.85)",
+              border: "1px solid var(--border-subtle)",
+              fontFamily: "var(--font-mono)",
+              color: "var(--accent-bright)",
+            }}
+          >
             (0, 0)
           </div>
 
-          <div className="absolute bottom-4 right-4 pointer-events-none bg-slate-900/90 backdrop-blur-sm border border-slate-800 text-xs font-mono text-indigo-400 px-3 py-1 rounded">
+          <div
+            className="absolute bottom-4 right-4 pointer-events-none text-xs px-3 py-1 rounded"
+            style={{
+              backgroundColor: "rgba(10, 9, 7, 0.85)",
+              border: "1px solid var(--border-subtle)",
+              fontFamily: "var(--font-mono)",
+              color: "var(--accent-bright)",
+            }}
+          >
             (1920 × 1080)
           </div>
         </div>
@@ -982,21 +1076,33 @@ export function LivePreviewCanvas({
 
       {/* Selected Layer Status & Action Bar */}
       {selectedLayer && !isDrawingModeActive && (
-        <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-800 text-xs">
+        <div
+          className="flex items-center justify-between flex-wrap gap-2 pt-3 text-xs"
+          style={{ borderTop: "1px solid var(--border-subtle)" }}
+        >
           <div className="flex items-center space-x-2">
-            <span className="text-slate-400 font-medium text-xs">Capa seleccionada:</span>
-            <span className="font-semibold text-white px-2 py-0.5 rounded bg-slate-800 border border-slate-700 flex items-center space-x-1.5 text-xs">
+            <span className="font-medium text-xs" style={{ color: "var(--text-body)" }}>
+              Capa seleccionada:
+            </span>
+            <span
+              className="font-semibold px-2.5 py-0.5 rounded flex items-center space-x-1.5 text-xs"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                border: "1px solid var(--border-medium)",
+                color: "var(--text-primary)",
+              }}
+            >
               {selectedLayer.type === "text" ? (
                 <>
-                  <Type className="w-3.5 h-3.5 text-indigo-400" />
+                  <Type className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                   <span>
                     {selectedLayer.text ? selectedLayer.text.slice(0, 20) : selectedLayer.name}
                   </span>
                 </>
               ) : selectedLayer.type === "widget" ? (
                 <>
-                  <Globe className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>{selectedLayer.name || "Widget"}</span>
+                  <Globe className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
+                  <span>{selectedLayer.name || "Fuente"}</span>
                 </>
               ) : (
                 <span>
@@ -1008,7 +1114,10 @@ export function LivePreviewCanvas({
                 </span>
               )}
             </span>
-            <span className="font-mono text-indigo-400 text-xs">
+            <span
+              className="text-xs"
+              style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}
+            >
               {selectedLayer.type === "text" ? (
                 <>
                   X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • Fuente: {selectedLayer.font_size || 48}px
@@ -1028,18 +1137,27 @@ export function LivePreviewCanvas({
           <div className="flex items-center space-x-2">
             <button
               onClick={() => onQuickPosition(50, 50)}
-              className="px-2.5 py-1 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/30 rounded text-xs font-semibold transition-colors"
+              className="btn btn-secondary btn-sm px-2.5 py-1 text-xs"
             >
               Centrar
             </button>
 
             <button
               onClick={() => onVisibilityToggle(selectedLayer.id)}
-              className={`flex items-center space-x-1 px-2.5 py-1 rounded text-xs font-semibold border transition-all ${
+              className="flex items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
+              style={
                 selectedLayer.is_visible
-                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                  : "bg-slate-800 text-slate-400 border-slate-700"
-              }`}
+                  ? {
+                      backgroundColor: "rgba(61, 158, 92, 0.12)",
+                      color: "var(--success)",
+                      border: "1px solid rgba(61, 158, 92, 0.35)",
+                    }
+                  : {
+                      backgroundColor: "var(--bg-surface)",
+                      color: "var(--text-body)",
+                      border: "1px solid var(--border-subtle)",
+                    }
+              }
             >
               {selectedLayer.is_visible ? (
                 <>
@@ -1057,7 +1175,8 @@ export function LivePreviewCanvas({
             {onDeleteLayer && (
               <button
                 onClick={() => onDeleteLayer(selectedLayer.id)}
-                className="p-1 text-slate-500 hover:text-rose-400 rounded hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-lg transition-colors"
+                style={{ color: "var(--danger)", backgroundColor: "var(--bg-surface)" }}
                 title="Quitar esta capa del lienzo"
               >
                 <Trash2 className="w-4 h-4" />

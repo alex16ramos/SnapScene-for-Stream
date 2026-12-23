@@ -33,13 +33,13 @@ interface WidgetControlsProps {
   onReorderLayers?: (newLayers: OverlayLayer[]) => void;
 }
 
-const MAX_WIDGET_LAYERS = 5;
+const MAX_SOURCE_LAYERS = 5;
 
-const WIDGET_BG_OPTIONS = [
+const SOURCE_BG_OPTIONS = [
   { label: "Ninguno", bg: "transparent", blur: false },
-  { label: "Oscuro", bg: "rgba(0, 0, 0, 0.45)", blur: false },
-  { label: "Cristal", bg: "rgba(15, 23, 42, 0.65)", blur: true },
-  { label: "Sólido", bg: "rgba(2, 6, 23, 0.92)", blur: false },
+  { label: "Oscuro", bg: "rgba(0, 0, 0, 0.55)", blur: false },
+  { label: "Cristal", bg: "rgba(16, 15, 13, 0.72)", blur: true },
+  { label: "Sólido", bg: "rgba(10, 9, 7, 0.94)", blur: false },
 ];
 
 export function WidgetControls({
@@ -55,7 +55,7 @@ export function WidgetControls({
   const [nameInput, setNameInput] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const widgetLayers = layers.filter((l) => l.type === "widget");
+  const sourceLayers = layers.filter((l) => l.type === "widget");
   const activeLayer =
     layers.find((l) => l.id === selectedLayerId && l.type === "widget") || null;
 
@@ -76,8 +76,8 @@ export function WidgetControls({
     e.preventDefault();
     setErrorMsg(null);
 
-    if (widgetLayers.length >= MAX_WIDGET_LAYERS) {
-      setErrorMsg(`Límite alcanzado: Máximo ${MAX_WIDGET_LAYERS} widgets simultáneos.`);
+    if (sourceLayers.length >= MAX_SOURCE_LAYERS) {
+      setErrorMsg(`Límite alcanzado: Máximo ${MAX_SOURCE_LAYERS} capturas de fuente simultáneas.`);
       return;
     }
 
@@ -88,7 +88,7 @@ export function WidgetControls({
     }
 
     const finalName =
-      nameInput.trim() || detectWidgetName(cleanUrl, widgetLayers.length + 1);
+      nameInput.trim() || detectWidgetName(cleanUrl, sourceLayers.length + 1);
 
     onAddWidgetLayer({ name: finalName, url: cleanUrl });
     setUrlInput("");
@@ -102,7 +102,7 @@ export function WidgetControls({
 
     const cleanUrl = sanitizeWidgetUrl(editUrl);
     if (!cleanUrl) {
-      setErrorMsg("La URL del widget no es válida.");
+      setErrorMsg("La URL de la fuente no es válida.");
       return;
     }
 
@@ -120,7 +120,7 @@ export function WidgetControls({
   const handleMoveLayer = (idx: number, direction: "up" | "down", e: React.MouseEvent) => {
     e.stopPropagation();
     if (!onReorderLayers) return;
-    const targetLayer = widgetLayers[idx];
+    const targetLayer = sourceLayers[idx];
     if (!targetLayer) return;
 
     const allIdx = layers.findIndex((l) => l.id === targetLayer.id);
@@ -133,7 +133,7 @@ export function WidgetControls({
     onReorderLayers(newLayers);
   };
 
-  const handleResetWidget = () => {
+  const handleResetSource = () => {
     if (!activeLayer) return;
     onUpdateLayer(activeLayer.id, {
       pos_x: 50,
@@ -186,48 +186,79 @@ export function WidgetControls({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+    <div className="lux-card p-4 sm:p-5 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+      <div
+        className="flex items-center justify-between pb-3"
+        style={{ borderBottom: "1px solid var(--border-subtle)" }}
+      >
         <div className="flex items-center space-x-2.5">
-          <div className="p-2 bg-cyan-500/10 rounded-xl text-cyan-400 border border-cyan-500/20">
-            <Globe className="w-5 h-5" />
+          <div
+            className="p-2 rounded-[10px]"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              border: "1px solid var(--border-accent)",
+              color: "var(--accent-bright)",
+            }}
+          >
+            <Globe className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white tracking-wide">
-              Chat BotRix &amp; Widgets
+            <h3 className="text-sm font-bold tracking-wide" style={{ color: "var(--text-primary)" }}>
+              Captura de Fuente
             </h3>
           </div>
         </div>
 
-        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 font-mono">
-          {widgetLayers.length}/{MAX_WIDGET_LAYERS}
+        <span
+          className="text-xs font-bold px-2.5 py-0.5 rounded-full"
+          style={{
+            fontFamily: "var(--font-mono)",
+            backgroundColor: "var(--accent-subtle)",
+            color: "var(--accent-bright)",
+            border: "1px solid var(--border-accent)",
+          }}
+        >
+          {sourceLayers.length}/{MAX_SOURCE_LAYERS}
         </span>
       </div>
 
       {errorMsg && (
-        <div className="flex items-center space-x-1.5 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/25 p-2.5 rounded-xl">
+        <div
+          className="flex items-center space-x-1.5 text-xs p-2.5 rounded-xl"
+          style={{
+            backgroundColor: "rgba(212, 160, 60, 0.12)",
+            border: "1px solid var(--border-accent)",
+            color: "var(--accent-bright)",
+          }}
+        >
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      {/* Add Widget Form */}
-      <form
-        onSubmit={handleAddSubmit}
-        className="space-y-2.5 p-3 bg-slate-950/70 rounded-xl border border-slate-800"
-      >
+      {/* Add Source Capture Form */}
+      <form onSubmit={handleAddSubmit} className="lux-subcard p-3 space-y-2.5">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-300 flex items-center space-x-1.5">
-            <LinkIcon className="w-3.5 h-3.5 text-cyan-400" />
-            <span>URL del Widget (BotRix, StreamElements, etc.)</span>
+          <label
+            className="text-xs font-semibold flex items-center space-x-1.5"
+            style={{ color: "var(--text-primary)" }}
+          >
+            <LinkIcon className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
+            <span>URL de la Fuente</span>
           </label>
           <input
             type="text"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="https://botrix.live/widgets/chat/..."
-            className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 font-mono"
+            placeholder="https://tu-fuente-externa.com/..."
+            className="w-full rounded-[10px] px-3 py-2 text-xs focus:outline-none"
+            style={{
+              fontFamily: "var(--font-mono)",
+              backgroundColor: "var(--bg-base)",
+              border: "1px solid var(--border-medium)",
+              color: "var(--text-primary)",
+            }}
           />
         </div>
 
@@ -236,44 +267,64 @@ export function WidgetControls({
             type="text"
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
-            placeholder="Nombre opcional (ej. Chat BotRix)"
+            placeholder="Nombre opcional (ej. Chat en vivo)"
             maxLength={40}
-            className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="flex-1 rounded-[10px] px-3 py-2 text-xs focus:outline-none"
+            style={{
+              backgroundColor: "var(--bg-base)",
+              border: "1px solid var(--border-medium)",
+              color: "var(--text-primary)",
+            }}
           />
           <button
             type="submit"
-            disabled={!urlInput.trim() || widgetLayers.length >= MAX_WIDGET_LAYERS}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold shadow-md shadow-cyan-600/20 transition-all active:scale-95 flex-shrink-0"
+            disabled={!urlInput.trim() || sourceLayers.length >= MAX_SOURCE_LAYERS}
+            className="btn btn-primary btn-sm flex-shrink-0"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
             <span>Agregar</span>
           </button>
         </div>
       </form>
 
-      {/* Active Widgets List */}
-      {widgetLayers.length > 0 && (
-        <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
-            <span>Widgets en Lienzo ({widgetLayers.length})</span>
+      {/* Active Source Layers List */}
+      {sourceLayers.length > 0 && (
+        <div className="lux-subcard p-3 space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold">
+            <span style={{ color: "var(--text-primary)" }}>
+              Fuentes en Lienzo ({sourceLayers.length})
+            </span>
           </div>
 
           <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
-            {widgetLayers.map((layer, idx) => {
+            {sourceLayers.map((layer, idx) => {
               const isSelected = activeLayer?.id === layer.id;
               return (
                 <div
                   key={layer.id}
                   onClick={() => onSelectLayer(layer.id)}
-                  className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-xs cursor-pointer transition-all border ${
+                  className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs cursor-pointer transition-all"
+                  style={
                     isSelected
-                      ? "bg-cyan-600/20 border-cyan-500 text-white font-semibold"
-                      : "bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700"
-                  }`}
+                      ? {
+                          backgroundColor: "var(--accent-subtle)",
+                          border: "1px solid var(--border-accent)",
+                          color: "var(--text-primary)",
+                          fontWeight: 600,
+                        }
+                      : {
+                          backgroundColor: "var(--bg-card)",
+                          border: "1px solid var(--border-subtle)",
+                          color: "var(--text-body)",
+                        }
+                  }
                 >
                   <div className="flex items-center space-x-2 truncate">
-                    <Globe className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
-                    <span className="truncate">{layer.name || `Widget ${idx + 1}`}</span>
+                    <Globe
+                      className="w-3.5 h-3.5 flex-shrink-0"
+                      style={{ color: isSelected ? "var(--accent-bright)" : "var(--text-muted)" }}
+                    />
+                    <span className="truncate">{layer.name || `Fuente ${idx + 1}`}</span>
                   </div>
 
                   <div className="flex items-center space-x-0.5 flex-shrink-0">
@@ -281,11 +332,8 @@ export function WidgetControls({
                       type="button"
                       disabled={idx === 0}
                       onClick={(e) => handleMoveLayer(idx, "up", e)}
-                      className={`p-1 rounded transition-colors ${
-                        idx === 0
-                          ? "opacity-20 cursor-not-allowed text-slate-600"
-                          : "text-slate-400 hover:text-cyan-300 hover:bg-slate-800"
-                      }`}
+                      className="p-1 rounded transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
+                      style={{ color: "var(--text-body)" }}
                       title="Superponer al frente"
                     >
                       <ChevronUp className="w-3.5 h-3.5" />
@@ -293,13 +341,10 @@ export function WidgetControls({
 
                     <button
                       type="button"
-                      disabled={idx === widgetLayers.length - 1}
+                      disabled={idx === sourceLayers.length - 1}
                       onClick={(e) => handleMoveLayer(idx, "down", e)}
-                      className={`p-1 rounded transition-colors ${
-                        idx === widgetLayers.length - 1
-                          ? "opacity-20 cursor-not-allowed text-slate-600"
-                          : "text-slate-400 hover:text-cyan-300 hover:bg-slate-800"
-                      }`}
+                      className="p-1 rounded transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
+                      style={{ color: "var(--text-body)" }}
                       title="Enviar atrás"
                     >
                       <ChevronDown className="w-3.5 h-3.5" />
@@ -311,11 +356,8 @@ export function WidgetControls({
                         e.stopPropagation();
                         onUpdateLayer(layer.id, { is_visible: !layer.is_visible });
                       }}
-                      className={`p-1 rounded transition-colors ${
-                        layer.is_visible
-                          ? "text-emerald-400 hover:bg-emerald-500/20"
-                          : "text-slate-500 hover:text-slate-300"
-                      }`}
+                      className="p-1 rounded transition-colors"
+                      style={{ color: layer.is_visible ? "var(--success)" : "var(--text-muted)" }}
                       title={layer.is_visible ? "Ocultar en OBS" : "Mostrar en OBS"}
                     >
                       {layer.is_visible ? (
@@ -331,8 +373,9 @@ export function WidgetControls({
                         e.stopPropagation();
                         onRemoveLayer(layer.id);
                       }}
-                      className="p-1 text-slate-500 hover:text-rose-400 rounded hover:bg-rose-500/10 transition-colors"
-                      title="Eliminar widget"
+                      className="p-1 rounded transition-colors hover:opacity-80"
+                      style={{ color: "var(--danger)" }}
+                      title="Eliminar fuente"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -344,16 +387,24 @@ export function WidgetControls({
         </div>
       )}
 
-      {/* Selected Widget Editor */}
+      {/* Selected Source Editor */}
       {activeLayer ? (
-        <div className="space-y-3.5 p-3.5 bg-slate-950/80 rounded-xl border border-cyan-500/30">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-            <div className="flex items-center space-x-1.5 text-xs font-bold text-white truncate">
-              <Sliders className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
-              <span className="truncate max-w-[140px]">{activeLayer.name}</span>
+        <div
+          className="lux-subcard p-3.5 space-y-3.5"
+          style={{ borderColor: "var(--border-accent)" }}
+        >
+          <div
+            className="flex items-center justify-between pb-2"
+            style={{ borderBottom: "1px solid var(--border-subtle)" }}
+          >
+            <div className="flex items-center space-x-1.5 text-xs font-bold truncate">
+              <Sliders className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "var(--accent)" }} />
+              <span className="truncate max-w-[140px]" style={{ color: "var(--text-primary)" }}>
+                {activeLayer.name}
+              </span>
             </div>
 
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-3">
               <button
                 type="button"
                 onClick={() =>
@@ -363,8 +414,9 @@ export function WidgetControls({
                     true
                   )
                 }
-                className="text-xs text-cyan-400 hover:text-cyan-300 flex items-center space-x-1"
-                title="Recargar widget"
+                className="text-xs flex items-center space-x-1 transition-opacity hover:opacity-80"
+                style={{ color: "var(--accent-bright)" }}
+                title="Recargar fuente"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Recargar</span>
@@ -372,8 +424,9 @@ export function WidgetControls({
 
               <button
                 type="button"
-                onClick={handleResetWidget}
-                className="text-xs text-slate-400 hover:text-slate-200 flex items-center space-x-1"
+                onClick={handleResetSource}
+                className="text-xs flex items-center space-x-1 transition-opacity hover:opacity-80"
+                style={{ color: "var(--text-body)" }}
                 title="Restablecer tamaño y posición"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -384,41 +437,43 @@ export function WidgetControls({
 
           {/* Quick Scene Presets */}
           <div className="space-y-1.5">
-            <span className="text-xs font-semibold text-slate-300">Posición Rápida</span>
+            <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+              Posición Rápida
+            </span>
             <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() => applyLayoutPreset("game")}
-                className="flex items-center justify-center space-x-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-cyan-600/20 text-slate-300 hover:text-cyan-200 border border-slate-800 hover:border-cyan-500/40 transition-colors"
+                className="btn btn-secondary btn-sm px-2 py-1.5 text-xs justify-center"
               >
-                <Gamepad2 className="w-3.5 h-3.5 text-cyan-400" />
+                <Gamepad2 className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                 <span>Juego</span>
               </button>
               <button
                 type="button"
                 onClick={() => applyLayoutPreset("chatting")}
-                className="flex items-center justify-center space-x-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-cyan-600/20 text-slate-300 hover:text-cyan-200 border border-slate-800 hover:border-cyan-500/40 transition-colors"
+                className="btn btn-secondary btn-sm px-2 py-1.5 text-xs justify-center"
               >
-                <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
+                <MessageSquare className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                 <span>Charla</span>
               </button>
               <button
                 type="button"
                 onClick={() => applyLayoutPreset("banner")}
-                className="flex items-center justify-center space-x-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-cyan-600/20 text-slate-300 hover:text-cyan-200 border border-slate-800 hover:border-cyan-500/40 transition-colors"
+                className="btn btn-secondary btn-sm px-2 py-1.5 text-xs justify-center"
               >
-                <PanelBottom className="w-3.5 h-3.5 text-cyan-400" />
+                <PanelBottom className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                 <span>Barra</span>
               </button>
             </div>
           </div>
 
-          {/* Dimensions: Width & Height (px on 1920x1080) */}
+          {/* Dimensions: Width & Height */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-semibold">
-                <span className="text-slate-300">Ancho</span>
-                <span className="font-mono text-cyan-400">
+                <span style={{ color: "var(--text-body)" }}>Ancho</span>
+                <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                   {Math.round(activeLayer.widget_width ?? 420)}px
                 </span>
               </div>
@@ -433,14 +488,15 @@ export function WidgetControls({
                     widget_width: parseInt(e.target.value, 10),
                   })
                 }
-                className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500"
+                className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+                style={{ backgroundColor: "#26221c" }}
               />
             </div>
 
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-semibold">
-                <span className="text-slate-300">Alto</span>
-                <span className="font-mono text-cyan-400">
+                <span style={{ color: "var(--text-body)" }}>Alto</span>
+                <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                   {Math.round(activeLayer.widget_height ?? 600)}px
                 </span>
               </div>
@@ -455,20 +511,21 @@ export function WidgetControls({
                     widget_height: parseInt(e.target.value, 10),
                   })
                 }
-                className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500"
+                className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+                style={{ backgroundColor: "#26221c" }}
               />
             </div>
           </div>
 
-          {/* Scale (Zoom) & Opacity */}
+          {/* Zoom & Opacity */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-semibold">
-                <span className="text-slate-300 flex items-center space-x-1">
-                  <Maximize2 className="w-3 h-3 text-cyan-400" />
+                <span className="flex items-center space-x-1" style={{ color: "var(--text-body)" }}>
+                  <Maximize2 className="w-3 h-3" style={{ color: "var(--accent)" }} />
                   <span>Zoom</span>
                 </span>
-                <span className="font-mono text-cyan-400">
+                <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                   {(activeLayer.scale ?? 1.0).toFixed(2)}x
                 </span>
               </div>
@@ -483,14 +540,15 @@ export function WidgetControls({
                     scale: parseFloat(e.target.value),
                   })
                 }
-                className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500"
+                className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+                style={{ backgroundColor: "#26221c" }}
               />
             </div>
 
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-semibold">
-                <span className="text-slate-300">Opacidad</span>
-                <span className="font-mono text-cyan-400">
+                <span style={{ color: "var(--text-body)" }}>Opacidad</span>
+                <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                   {Math.round((activeLayer.opacity ?? 1.0) * 100)}%
                 </span>
               </div>
@@ -505,21 +563,22 @@ export function WidgetControls({
                     opacity: parseFloat(e.target.value),
                   })
                 }
-                className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500"
+                className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+                style={{ backgroundColor: "#26221c" }}
               />
             </div>
           </div>
 
-          {/* Optional Container Background */}
+          {/* Container Background */}
           <div className="space-y-1.5">
-            <div className="flex justify-between items-center text-xs font-semibold text-slate-300">
-              <span>Fondo de Caja</span>
-              <span className="font-mono text-[11px] text-slate-400">
+            <div className="flex justify-between items-center text-xs font-semibold">
+              <span style={{ color: "var(--text-body)" }}>Fondo de Caja</span>
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
                 Borde: {activeLayer.widget_radius ?? 12}px
               </span>
             </div>
             <div className="grid grid-cols-4 gap-1">
-              {WIDGET_BG_OPTIONS.map((opt) => {
+              {SOURCE_BG_OPTIONS.map((opt) => {
                 const isActive =
                   (activeLayer.widget_bg || "transparent") === opt.bg &&
                   Boolean(activeLayer.widget_blur) === opt.blur;
@@ -533,11 +592,20 @@ export function WidgetControls({
                         widget_blur: opt.blur,
                       })
                     }
-                    className={`py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                    className="py-1.5 text-xs font-semibold rounded-lg transition-colors"
+                    style={
                       isActive
-                        ? "bg-cyan-600 text-white border-cyan-500"
-                        : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-                    }`}
+                        ? {
+                            backgroundColor: "var(--accent-subtle)",
+                            border: "1px solid var(--border-accent)",
+                            color: "var(--accent-bright)",
+                          }
+                        : {
+                            backgroundColor: "var(--bg-card)",
+                            border: "1px solid var(--border-subtle)",
+                            color: "var(--text-body)",
+                          }
+                    }
                   >
                     {opt.label}
                   </button>
@@ -557,21 +625,29 @@ export function WidgetControls({
                     widget_radius: parseInt(e.target.value, 10),
                   })
                 }
-                className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500 mt-1"
+                className="w-full h-1.5 rounded-lg appearance-none cursor-pointer mt-1"
+                style={{ backgroundColor: "#26221c" }}
               />
             )}
           </div>
 
           {/* Edit URL & Name */}
-          <form onSubmit={handleApplyEdit} className="space-y-2 pt-2 border-t border-slate-800">
+          <form
+            onSubmit={handleApplyEdit}
+            className="space-y-2 pt-2"
+            style={{ borderTop: "1px solid var(--border-subtle)" }}
+          >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-300">Editar URL y Nombre</span>
+              <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+                Editar URL y Nombre
+              </span>
               {activeLayer.widget_url && (
                 <a
                   href={activeLayer.widget_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] text-cyan-400 hover:text-cyan-300 flex items-center space-x-1"
+                  className="text-[11px] flex items-center space-x-1 hover:underline"
+                  style={{ color: "var(--accent-bright)" }}
                 >
                   <span>Abrir enlace</span>
                   <ExternalLink className="w-3 h-3" />
@@ -583,39 +659,66 @@ export function WidgetControls({
               type="text"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              placeholder="Nombre del widget"
+              placeholder="Nombre de la fuente"
               maxLength={40}
-              className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+              className="w-full rounded-lg px-2.5 py-1.5 text-xs focus:outline-none"
+              style={{
+                backgroundColor: "var(--bg-base)",
+                border: "1px solid var(--border-medium)",
+                color: "var(--text-primary)",
+              }}
             />
             <div className="flex gap-1.5">
               <input
                 type="text"
                 value={editUrl}
                 onChange={(e) => setEditUrl(e.target.value)}
-                placeholder="https://botrix.live/widgets/chat/..."
-                className="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 font-mono"
+                placeholder="https://tu-fuente-externa.com/..."
+                className="flex-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none"
+                style={{
+                  fontFamily: "var(--font-mono)",
+                  backgroundColor: "var(--bg-base)",
+                  border: "1px solid var(--border-medium)",
+                  color: "var(--text-primary)",
+                }}
               />
-              <button
-                type="submit"
-                className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold transition-colors"
-              >
+              <button type="submit" className="btn btn-primary btn-sm px-3 py-1.5">
                 Aplicar
               </button>
             </div>
           </form>
         </div>
       ) : (
-        <div className="p-3 bg-slate-950/40 rounded-xl border border-dashed border-slate-800 text-center space-y-1">
-          <p className="text-xs text-slate-400">
-            Pega la URL de tu chat de BotRix u otro widget para agregarlo al lienzo y moverlo libremente.
+        <div
+          className="p-3.5 rounded-xl text-center"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            border: "1px dashed var(--border-medium)",
+          }}
+        >
+          <p className="text-xs leading-relaxed" style={{ color: "var(--text-body)" }}>
+            Pega la URL de cualquier fuente externa (chat, alertas, metas o contadores) para ubicarla en el lienzo y moverla libremente.
           </p>
         </div>
       )}
 
       {/* Compatibility Info */}
-      <div className="p-2.5 rounded-xl bg-cyan-950/20 border border-cyan-500/20 text-[11px] text-slate-400 leading-relaxed">
-        <span className="text-cyan-300 font-semibold">Nota:</span> Los widgets nuevos se agregan como{" "}
-        <span className="text-amber-300 font-semibold">Oculto en OBS</span> para que puedas ubicarlos y ajustar su tamaño antes de mostrarlos en vivo. Si un enlace aparece en blanco, el proveedor puede restringir la inserción en <code className="text-cyan-300">iframe</code>.
+      <div
+        className="p-2.5 rounded-xl text-[11px] leading-relaxed"
+        style={{
+          backgroundColor: "var(--accent-subtle)",
+          border: "1px solid rgba(212, 160, 60, 0.20)",
+          color: "var(--text-body)",
+        }}
+      >
+        <span className="font-semibold" style={{ color: "var(--accent-bright)" }}>
+          Nota:
+        </span>{" "}
+        Las capturas de fuente nuevas se agregan como{" "}
+        <span className="font-semibold" style={{ color: "var(--text-primary)" }}>
+          Oculto en OBS
+        </span>{" "}
+        para que puedas ajustar su tamaño y posición antes de mostrarlas en vivo.
       </div>
     </div>
   );

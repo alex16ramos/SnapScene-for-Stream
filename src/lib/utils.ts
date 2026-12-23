@@ -144,19 +144,17 @@ export function sanitizeWidgetUrl(rawUrl: string): string {
 }
 
 /**
- * Generates a clean default display name based on widget URL.
+ * Generates a clean default display name based on source capture URL.
  */
 export function detectWidgetName(url: string, index: number = 1): string {
   const lower = (url || "").toLowerCase();
-  if (lower.includes("botrix")) {
-    if (lower.includes("chat")) return `Chat BotRix ${index > 1 ? index : ""}`.trim();
-    if (lower.includes("alert")) return `Alertas BotRix ${index > 1 ? index : ""}`.trim();
-    if (lower.includes("goal")) return `Meta BotRix ${index > 1 ? index : ""}`.trim();
-    return `BotRix ${index}`;
+  if (lower.includes("chat")) return `Chat en Vivo ${index > 1 ? index : ""}`.trim();
+  if (lower.includes("alert")) return `Alertas en Vivo ${index > 1 ? index : ""}`.trim();
+  if (lower.includes("goal") || lower.includes("meta")) return `Meta en Vivo ${index > 1 ? index : ""}`.trim();
+  if (lower.includes("timer") || lower.includes("clock") || lower.includes("reloj")) {
+    return `Reloj / Contador ${index > 1 ? index : ""}`.trim();
   }
-  if (lower.includes("streamelements")) return `StreamElements ${index}`;
-  if (lower.includes("streamlabs")) return `Streamlabs ${index}`;
-  return `Widget ${index}`;
+  return `Fuente ${index}`;
 }
 
 /**

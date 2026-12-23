@@ -47,7 +47,6 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
         throw new Error(data.message || "Contraseña inválida");
       }
 
-      // Store room token in localStorage for client persistence
       localStorage.setItem(`snapscene_auth_${room}`, data.token);
       onAuthenticated(data.token);
     } catch (err: unknown) {
@@ -61,43 +60,65 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
   const isCreatingRoom = hasPassword === false;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-        {/* Glow accent */}
-        <div className="absolute -top-24 -right-24 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-violet-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div
+      className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden"
+      style={{ backgroundColor: "var(--bg-base)", color: "var(--text-primary)" }}
+    >
+      <div className="hero-orb" />
 
-        <div className="flex items-center space-x-3 mb-6">
-          <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-indigo-400">
-            {isCreatingRoom ? <Sparkles className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
+      <div className="w-full max-w-md lux-card featured p-6 sm:p-8 relative z-10">
+        <span className="section-label">
+          {isCreatingRoom ? "[Nueva Sala]" : "[Acceso Protegido]"}
+        </span>
+
+        <div className="flex items-center space-x-3 mb-5">
+          <div
+            className="p-3 rounded-[10px]"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              border: "1px solid var(--border-accent)",
+              color: "var(--accent-bright)",
+            }}
+          >
+            {isCreatingRoom ? <Sparkles className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">
-              {isCreatingRoom ? "Crear Contraseña de Sala" : "Panel Protegido"}
+            <h1 className="text-xl font-bold" style={{ color: "var(--text-primary)" }}>
+              {isCreatingRoom ? "Crear Contraseña de Sala" : "Panel de Control"}
             </h1>
-            <p className="text-sm text-slate-400">
-              Sala: <span className="font-mono text-indigo-400 font-semibold">{room}</span>
+            <p className="text-xs" style={{ color: "var(--text-body)", fontFamily: "var(--font-mono)" }}>
+              SALA // <span style={{ color: "var(--accent-bright)" }}>{room}</span>
             </p>
           </div>
         </div>
 
-        <p className="text-sm text-slate-400 mb-6">
+        <p className="text-sm mb-6 leading-relaxed" style={{ color: "var(--text-body)" }}>
           {isCreatingRoom
-            ? "Esta sala no tiene contraseña registrada todavía. Define la contraseña que usarás para protegerla y moderarla (admite cualquier longitud y tipo de caracteres)."
-            : "Ingresa la contraseña de moderación para acceder al panel de control de esta sala."}
+            ? "Esta sala aún no tiene contraseña registrada. Define una clave para protegerla y compartir el control con tus moderadores."
+            : "Ingresa la contraseña de moderación para administrar las capas y sonidos en vivo de esta sala."}
         </p>
 
         {error && (
-          <div className="mb-4 p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center space-x-2 text-rose-400 text-sm animate-fade-in">
-            <ShieldAlert className="w-4 h-4 flex-shrink-0" />
+          <div
+            className="mb-4 p-3 rounded-xl flex items-center space-x-2 text-sm animate-fade-in"
+            style={{
+              backgroundColor: "rgba(200, 56, 90, 0.12)",
+              border: "1px solid rgba(200, 56, 90, 0.35)",
+              color: "#f8dce2",
+            }}
+          >
+            <ShieldAlert className="w-4 h-4 flex-shrink-0" style={{ color: "var(--danger)" }} />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              {isCreatingRoom ? "Elegir Contraseña para la Sala" : "Contraseña de Acceso"}
+            <label
+              className="block text-[11px] font-semibold uppercase tracking-widest mb-2"
+              style={{ color: "var(--text-body)", fontFamily: "var(--font-mono)" }}
+            >
+              {isCreatingRoom ? "Elegir Contraseña" : "Contraseña de Acceso"}
             </label>
             <div className="relative">
               <input
@@ -106,20 +127,31 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={
                   isCreatingRoom
-                    ? "Crea tu contraseña (cualquier longitud)..."
+                    ? "Crea tu contraseña..."
                     : "Ingresa la contraseña..."
                 }
                 autoFocus
                 required
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all pr-10"
+                className="w-full rounded-[10px] px-4 py-3 text-sm focus:outline-none transition-all pr-10"
+                style={{
+                  backgroundColor: "var(--bg-base)",
+                  border: "1px solid var(--border-medium)",
+                  color: "var(--text-primary)",
+                }}
               />
-              <KeyRound className="absolute right-3 top-3.5 w-5 h-5 text-slate-500" />
+              <KeyRound
+                className="absolute right-3 top-3.5 w-4 h-4"
+                style={{ color: "var(--text-muted)" }}
+              />
             </div>
 
             {isCreatingRoom && (
-              <p className="text-[11px] text-emerald-400/90 mt-2 flex items-center space-x-1.5">
+              <p
+                className="text-[11px] mt-2 flex items-center space-x-1.5"
+                style={{ color: "var(--success)" }}
+              >
                 <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
-                <span>Sin límites de caracteres: letras, números, símbolos y cualquier longitud.</span>
+                <span>Admite letras, números y símbolos de cualquier longitud.</span>
               </p>
             )}
           </div>
@@ -127,7 +159,7 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
           <button
             type="submit"
             disabled={loading || !password}
-            className="w-full flex items-center justify-center space-x-2 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-medium py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition-all disabled:opacity-50"
+            className="btn btn-primary w-full"
           >
             <span>
               {loading
@@ -138,7 +170,7 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
                 ? "Crear Sala y Desbloquear"
                 : "Desbloquear Panel"}
             </span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
           </button>
         </form>
       </div>

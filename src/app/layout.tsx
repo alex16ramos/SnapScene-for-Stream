@@ -1,12 +1,37 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "SnapScene for Stream | Real-time OBS Overlays",
-  description: "Herramienta de overlays y multimedia en tiempo real para OBS Studio con Supabase Realtime y Next.js.",
+  title: "SnapScene for Stream | Control de Overlays en Vivo para OBS",
+  description:
+    "Controla imágenes, textos, dibujos, capturas de fuente y alertas de sonido en tiempo real sobre tu transmisión de OBS desde un único enlace.",
+  openGraph: {
+    title: "SnapScene for Stream | Control de Overlays en Vivo para OBS",
+    description:
+      "Controla imágenes, textos, dibujos, capturas de fuente y alertas de sonido en tiempo real sobre tu transmisión de OBS desde un único enlace.",
+    type: "website",
+    locale: "es_ES",
+    siteName: "SnapScene for Stream",
+  },
+  twitter: {
+    card: "summary",
+    title: "SnapScene for Stream | Control de Overlays en Vivo para OBS",
+    description:
+      "Controla imágenes, textos, dibujos, capturas de fuente y alertas de sonido en tiempo real sobre tu transmisión de OBS desde un único enlace.",
+  },
 };
 
 export default function RootLayout({
@@ -15,8 +40,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="dark">
-      <body className={`${inter.className} bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-indigo-500 selection:text-white`}>
+    <html lang="es" className={`dark ${inter.variable} ${jetbrainsMono.variable}`}>
+      <body
+        className={`${inter.className} min-h-screen antialiased`}
+        style={{
+          backgroundColor: "var(--bg-base)",
+          color: "var(--text-primary)",
+        }}
+      >
         {children}
       </body>
     </html>

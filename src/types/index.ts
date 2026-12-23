@@ -38,8 +38,8 @@ export interface OverlayLayer {
   text_align?: 'left' | 'center' | 'right';
   bg_color?: string;        // Box background color (e.g. 'transparent' or '#00000080')
 
-  // Widget / BotRix iframe layer specific properties (up to 5 widgets)
-  widget_url?: string;      // URL of external widget (BotRix, StreamElements, etc.)
+  // Source capture iframe layer specific properties (up to 5 sources)
+  widget_url?: string;      // URL of external browser source
   widget_width?: number;    // Native width in px on 1920x1080 stage (default 420)
   widget_height?: number;   // Native height in px on 1920x1080 stage (default 600)
   widget_bg?: string;       // Optional container background ('transparent', 'rgba(...)')

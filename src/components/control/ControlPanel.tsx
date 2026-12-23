@@ -451,7 +451,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
     [broadcastAndPersistLayers]
   );
 
-  // Add widget / BotRix iframe layer (max 5)
+  // Add source capture iframe layer (max 5)
   const handleAddWidgetLayer = useCallback(
     (widget: { name: string; url: string }) => {
       setLayers((prevLayers) => {
@@ -776,9 +776,20 @@ export function ControlPanel({ room }: ControlPanelProps) {
 
   if (isAuthChecking) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center space-y-3">
-        <div className="w-8 h-8 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-slate-400 font-medium">Cargando sala {room}...</p>
+      <div
+        className="min-h-screen flex flex-col items-center justify-center space-y-3"
+        style={{ backgroundColor: "var(--bg-base)" }}
+      >
+        <div
+          className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin"
+          style={{ borderColor: "var(--accent)", borderTopColor: "transparent" }}
+        />
+        <p
+          className="text-sm font-medium"
+          style={{ color: "var(--text-body)", fontFamily: "var(--font-mono)" }}
+        >
+          CARGANDO SALA // {room}
+        </p>
       </div>
     );
   }
@@ -797,7 +808,10 @@ export function ControlPanel({ room }: ControlPanelProps) {
   const widgetLayers = layers.filter((l) => l.type === "widget");
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ backgroundColor: "var(--bg-base)", color: "var(--text-primary)" }}
+    >
       <RoomHeader
         room={room}
         isConnected={isConnected}
@@ -810,22 +824,41 @@ export function ControlPanel({ room }: ControlPanelProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* LEFT SIDE: Compact Tool Panels (Col-Span-4, Scrollable) */}
           <div className="lg:col-span-4 space-y-3.5 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:pr-1.5">
-            {/* View Switcher Tabs: Imágenes, Textos, Dibujo, Sonidos, Widgets */}
-            <div className="grid grid-cols-5 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl gap-1 text-xs font-semibold">
+            {/* View Switcher Tabs: Imágenes, Textos, Fuente, Dibujo, Sonidos */}
+            <div className="lux-card grid grid-cols-5 p-1.5 gap-1 text-xs font-semibold">
               <button
                 onClick={() => {
                   setActiveTab("images");
                   setIsDrawingModeActive(false);
                 }}
-                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${activeTab === "images"
-                    ? "bg-indigo-600 text-white shadow-md font-bold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-                  }`}
+                className="relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all"
+                style={
+                  activeTab === "images"
+                    ? {
+                        backgroundColor: "var(--bg-surface)",
+                        border: "1px solid var(--border-accent)",
+                        color: "var(--accent-bright)",
+                        boxShadow: "0 0 16px rgba(212, 160, 60, 0.16)",
+                        fontWeight: 700,
+                      }
+                    : {
+                        border: "1px solid transparent",
+                        color: "var(--text-body)",
+                      }
+                }
               >
                 <ImageIcon className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate text-[11px]">Imágenes</span>
                 {imageLayers.length > 0 && (
-                  <span className="absolute top-1 right-1 text-[10px] leading-none bg-slate-950/75 px-1.5 py-0.5 rounded-full font-mono">
+                  <span
+                    className="absolute top-1 right-1 text-[10px] leading-none px-1.5 py-0.5 rounded-full"
+                    style={{
+                      fontFamily: "var(--font-mono)",
+                      backgroundColor: "var(--bg-base)",
+                      color: "var(--accent-bright)",
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
                     {imageLayers.length}
                   </span>
                 )}
@@ -836,15 +869,34 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("text");
                   setIsDrawingModeActive(false);
                 }}
-                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${activeTab === "text"
-                    ? "bg-indigo-600 text-white shadow-md font-bold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-                  }`}
+                className="relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all"
+                style={
+                  activeTab === "text"
+                    ? {
+                        backgroundColor: "var(--bg-surface)",
+                        border: "1px solid var(--border-accent)",
+                        color: "var(--accent-bright)",
+                        boxShadow: "0 0 16px rgba(212, 160, 60, 0.16)",
+                        fontWeight: 700,
+                      }
+                    : {
+                        border: "1px solid transparent",
+                        color: "var(--text-body)",
+                      }
+                }
               >
                 <Type className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate text-[11px]">Textos</span>
                 {textLayers.length > 0 && (
-                  <span className="absolute top-1 right-1 text-[10px] leading-none bg-slate-950/75 px-1.5 py-0.5 rounded-full font-mono">
+                  <span
+                    className="absolute top-1 right-1 text-[10px] leading-none px-1.5 py-0.5 rounded-full"
+                    style={{
+                      fontFamily: "var(--font-mono)",
+                      backgroundColor: "var(--bg-base)",
+                      color: "var(--accent-bright)",
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
                     {textLayers.length}
                   </span>
                 )}
@@ -855,15 +907,34 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("widgets");
                   setIsDrawingModeActive(false);
                 }}
-                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${activeTab === "widgets"
-                    ? "bg-cyan-600 text-white shadow-md font-bold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-                  }`}
+                className="relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all"
+                style={
+                  activeTab === "widgets"
+                    ? {
+                        backgroundColor: "var(--bg-surface)",
+                        border: "1px solid var(--border-accent)",
+                        color: "var(--accent-bright)",
+                        boxShadow: "0 0 16px rgba(212, 160, 60, 0.16)",
+                        fontWeight: 700,
+                      }
+                    : {
+                        border: "1px solid transparent",
+                        color: "var(--text-body)",
+                      }
+                }
               >
                 <Globe className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate text-[11px]">Widgets</span>
+                <span className="truncate text-[11px]">Fuente</span>
                 {widgetLayers.length > 0 && (
-                  <span className="absolute top-1 right-1 text-[10px] leading-none bg-slate-950/75 px-1.5 py-0.5 rounded-full font-mono">
+                  <span
+                    className="absolute top-1 right-1 text-[10px] leading-none px-1.5 py-0.5 rounded-full"
+                    style={{
+                      fontFamily: "var(--font-mono)",
+                      backgroundColor: "var(--bg-base)",
+                      color: "var(--accent-bright)",
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
                     {widgetLayers.length}
                   </span>
                 )}
@@ -874,15 +945,34 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("drawing");
                   setIsDrawingModeActive(true);
                 }}
-                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${activeTab === "drawing"
-                    ? "bg-pink-600 text-white shadow-md font-bold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-                  }`}
+                className="relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all"
+                style={
+                  activeTab === "drawing"
+                    ? {
+                        backgroundColor: "var(--bg-surface)",
+                        border: "1px solid var(--border-accent)",
+                        color: "var(--accent-bright)",
+                        boxShadow: "0 0 16px rgba(212, 160, 60, 0.16)",
+                        fontWeight: 700,
+                      }
+                    : {
+                        border: "1px solid transparent",
+                        color: "var(--text-body)",
+                      }
+                }
               >
                 <PenTool className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate text-[11px]">Dibujo</span>
                 {drawing.strokes.length > 0 && (
-                  <span className="absolute top-1 right-1 text-[10px] leading-none bg-slate-950/75 px-1.5 py-0.5 rounded-full font-mono">
+                  <span
+                    className="absolute top-1 right-1 text-[10px] leading-none px-1.5 py-0.5 rounded-full"
+                    style={{
+                      fontFamily: "var(--font-mono)",
+                      backgroundColor: "var(--bg-base)",
+                      color: "var(--accent-bright)",
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
                     {drawing.strokes.length}
                   </span>
                 )}
@@ -893,10 +983,21 @@ export function ControlPanel({ room }: ControlPanelProps) {
                   setActiveTab("audio");
                   setIsDrawingModeActive(false);
                 }}
-                className={`relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all ${activeTab === "audio"
-                    ? "bg-emerald-600 text-white shadow-md font-bold"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-                  }`}
+                className="relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl transition-all"
+                style={
+                  activeTab === "audio"
+                    ? {
+                        backgroundColor: "var(--bg-surface)",
+                        border: "1px solid var(--border-accent)",
+                        color: "var(--accent-bright)",
+                        boxShadow: "0 0 16px rgba(212, 160, 60, 0.16)",
+                        fontWeight: 700,
+                      }
+                    : {
+                        border: "1px solid transparent",
+                        color: "var(--text-body)",
+                      }
+                }
               >
                 <Music className="w-4 h-4 flex-shrink-0" />
                 <span className="truncate text-[11px]">Sonidos</span>
@@ -935,7 +1036,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
               />
             )}
 
-            {/* Widget / BotRix Controls Panel (Max 5 Widgets) */}
+            {/* Source Capture Controls Panel (Max 5 Sources) */}
             {activeTab === "widgets" && (
               <WidgetControls
                 layers={layers}

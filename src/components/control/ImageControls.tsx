@@ -297,27 +297,52 @@ export function ImageControls({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-4">
+    <div className="lux-card p-4 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
-        <div className="flex items-center space-x-2">
-          <div className="p-1.5 bg-indigo-500/10 rounded-lg text-indigo-400 border border-indigo-500/20">
+      <div
+        className="flex items-center justify-between pb-2.5"
+        style={{ borderBottom: "1px solid var(--border-subtle)" }}
+      >
+        <div className="flex items-center space-x-2.5">
+          <div
+            className="p-2 rounded-[10px]"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              border: "1px solid var(--border-accent)",
+              color: "var(--accent-bright)",
+            }}
+          >
             <ImageIcon className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white tracking-wide">
+            <h3 className="text-sm font-bold tracking-wide" style={{ color: "var(--text-primary)" }}>
               Imágenes & Capas Simultáneas
             </h3>
           </div>
         </div>
 
-        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-mono">
+        <span
+          className="text-xs font-bold px-2.5 py-0.5 rounded-full"
+          style={{
+            fontFamily: "var(--font-mono)",
+            backgroundColor: "var(--accent-subtle)",
+            color: "var(--accent-bright)",
+            border: "1px solid var(--border-accent)",
+          }}
+        >
           {savedImages.length}/{MAX_IMAGE_LIMIT}
         </span>
       </div>
 
       {errorMsg && (
-        <div className="flex items-center space-x-1.5 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/25 p-2 rounded-lg">
+        <div
+          className="flex items-center space-x-1.5 text-xs p-2.5 rounded-xl"
+          style={{
+            backgroundColor: "rgba(212, 160, 60, 0.12)",
+            border: "1px solid var(--border-accent)",
+            color: "var(--accent-bright)",
+          }}
+        >
           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -325,10 +350,10 @@ export function ImageControls({
 
       {/* Active Layers List on Overlay */}
       {imageLayers.length > 0 && (
-        <div className="p-2.5 bg-slate-950/70 rounded-xl border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
-            <span className="flex items-center space-x-1 text-indigo-300">
-              <Layers className="w-3.5 h-3.5" />
+        <div className="lux-subcard p-2.5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold">
+            <span className="flex items-center space-x-1.5" style={{ color: "var(--accent-bright)" }}>
+              <Layers className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
               <span>Capas en Pantalla ({imageLayers.length})</span>
             </span>
           </div>
@@ -342,18 +367,29 @@ export function ImageControls({
                 <div
                   key={layer.id}
                   onClick={() => onSelectLayer(layer.id)}
-                  className={`flex items-center justify-between px-2 py-1.5 rounded-lg text-xs cursor-pointer transition-all border ${
+                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-all"
+                  style={
                     isSelected
-                      ? "bg-indigo-600/20 border-indigo-500/50 text-white font-medium"
-                      : "bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700"
-                  }`}
+                      ? {
+                          backgroundColor: "var(--accent-subtle)",
+                          border: "1px solid var(--border-accent)",
+                          color: "var(--text-primary)",
+                          fontWeight: 600,
+                        }
+                      : {
+                          backgroundColor: "var(--bg-card)",
+                          border: "1px solid var(--border-subtle)",
+                          color: "var(--text-body)",
+                        }
+                  }
                 >
                   <div className="flex items-center space-x-2 truncate">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={layer.image_url}
                       alt={cleanName}
-                      className="w-5 h-5 object-contain rounded bg-slate-950 flex-shrink-0"
+                      className="w-5 h-5 object-contain rounded flex-shrink-0"
+                      style={{ backgroundColor: "var(--bg-base)" }}
                     />
                     <span className="truncate text-xs font-medium">{cleanName}</span>
                   </div>
@@ -363,11 +399,8 @@ export function ImageControls({
                     <button
                       disabled={idx === 0}
                       onClick={(e) => handleMoveLayer(idx, "up", e)}
-                      className={`p-1 rounded transition-colors ${
-                        idx === 0
-                          ? "opacity-20 cursor-not-allowed text-slate-600"
-                          : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
-                      }`}
+                      className="p-1 rounded transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
+                      style={{ color: "var(--text-body)" }}
                       title="Subir capa (superponer al frente)"
                     >
                       <ChevronUp className="w-3.5 h-3.5" />
@@ -377,11 +410,8 @@ export function ImageControls({
                     <button
                       disabled={idx === imageLayers.length - 1}
                       onClick={(e) => handleMoveLayer(idx, "down", e)}
-                      className={`p-1 rounded transition-colors ${
-                        idx === imageLayers.length - 1
-                          ? "opacity-20 cursor-not-allowed text-slate-600"
-                          : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
-                      }`}
+                      className="p-1 rounded transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
+                      style={{ color: "var(--text-body)" }}
                       title="Bajar capa (enviar al fondo)"
                     >
                       <ChevronDown className="w-3.5 h-3.5" />
@@ -392,11 +422,8 @@ export function ImageControls({
                         e.stopPropagation();
                         onUpdateLayer(layer.id, { is_visible: !layer.is_visible });
                       }}
-                      className={`p-1 rounded transition-colors ${
-                        layer.is_visible
-                          ? "text-emerald-400 hover:bg-emerald-500/20"
-                          : "text-slate-500 hover:text-slate-300"
-                      }`}
+                      className="p-1 rounded transition-colors"
+                      style={{ color: layer.is_visible ? "var(--success)" : "var(--text-muted)" }}
                       title={layer.is_visible ? "Ocultar" : "Mostrar"}
                     >
                       {layer.is_visible ? (
@@ -411,7 +438,8 @@ export function ImageControls({
                         e.stopPropagation();
                         onRemoveLayer(layer.id);
                       }}
-                      className="p-1 text-slate-500 hover:text-rose-400 rounded hover:bg-rose-500/10 transition-colors"
+                      className="p-1 rounded transition-colors hover:opacity-80"
+                      style={{ color: "var(--danger)" }}
                       title="Quitar de pantalla"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -426,10 +454,16 @@ export function ImageControls({
 
       {/* Selected Layer Opacity & Scale Sliders */}
       {activeLayer ? (
-        <div className="space-y-3 p-3 bg-slate-950/80 rounded-xl border border-indigo-500/30">
-          <div className="flex items-center justify-between pb-1.5 border-b border-slate-800 text-xs">
-            <div className="flex items-center space-x-1.5 font-bold text-white">
-              <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+        <div
+          className="lux-subcard p-3 space-y-3"
+          style={{ borderColor: "var(--border-accent)" }}
+        >
+          <div
+            className="flex items-center justify-between pb-1.5 text-xs"
+            style={{ borderBottom: "1px solid var(--border-subtle)" }}
+          >
+            <div className="flex items-center space-x-1.5 font-bold" style={{ color: "var(--text-primary)" }}>
+              <Sliders className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
               <span className="truncate max-w-[140px]">
                 {activeLayer.name?.toLowerCase().includes("capa principal")
                   ? extractMediaName(activeLayer.image_url, "Imagen")
@@ -438,18 +472,19 @@ export function ImageControls({
             </div>
             <button
               onClick={resetLayerTransforms}
-              className="text-xs text-slate-400 hover:text-slate-200 flex items-center space-x-0.5"
+              className="text-xs flex items-center space-x-1 transition-opacity hover:opacity-80"
+              style={{ color: "var(--text-body)" }}
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
             </button>
           </div>
 
-          {/* Opacity Slider (Requested by user) */}
+          {/* Opacity Slider */}
           <div className="space-y-1">
             <div className="flex justify-between text-xs font-semibold">
-              <span className="text-slate-300">Opacidad</span>
-              <span className="font-mono text-indigo-400 font-semibold">
+              <span style={{ color: "var(--text-body)" }}>Opacidad</span>
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {Math.round((activeLayer.opacity ?? 1.0) * 100)}%
               </span>
             </div>
@@ -463,15 +498,16 @@ export function ImageControls({
                 const val = parseFloat(e.target.value);
                 onUpdateLayer(activeLayer.id, { opacity: isNaN(val) ? 1.0 : val });
               }}
-              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+              style={{ backgroundColor: "#26221c" }}
             />
           </div>
 
           {/* Width / Ancho Slider */}
           <div className="space-y-1">
             <div className="flex justify-between text-xs font-semibold">
-              <span className="text-slate-300">Ancho (Horizontal)</span>
-              <span className="font-mono text-indigo-400 font-semibold">
+              <span style={{ color: "var(--text-body)" }}>Ancho (Horizontal)</span>
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {((activeLayer.scale_x ?? 1.0) * (activeLayer.scale ?? 1.0)).toFixed(2)}x
               </span>
             </div>
@@ -485,15 +521,16 @@ export function ImageControls({
                 const val = parseFloat(e.target.value);
                 onUpdateLayer(activeLayer.id, { scale_x: isNaN(val) ? 1.0 : val });
               }}
-              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+              style={{ backgroundColor: "#26221c" }}
             />
           </div>
 
           {/* Height / Alto Slider */}
           <div className="space-y-1">
             <div className="flex justify-between text-xs font-semibold">
-              <span className="text-slate-300">Alto (Vertical)</span>
-              <span className="font-mono text-indigo-400 font-semibold">
+              <span style={{ color: "var(--text-body)" }}>Alto (Vertical)</span>
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {((activeLayer.scale_y ?? 1.0) * (activeLayer.scale ?? 1.0)).toFixed(2)}x
               </span>
             </div>
@@ -507,15 +544,16 @@ export function ImageControls({
                 const val = parseFloat(e.target.value);
                 onUpdateLayer(activeLayer.id, { scale_y: isNaN(val) ? 1.0 : val });
               }}
-              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+              style={{ backgroundColor: "#26221c" }}
             />
           </div>
 
           {/* Proportional Scale Slider */}
           <div className="space-y-1">
             <div className="flex justify-between text-xs font-semibold">
-              <span className="text-slate-300">Escala General</span>
-              <span className="font-mono text-indigo-400 font-semibold">
+              <span style={{ color: "var(--text-body)" }}>Escala General</span>
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {(activeLayer.scale ?? 1.0).toFixed(2)}x
               </span>
             </div>
@@ -529,51 +567,70 @@ export function ImageControls({
                 const val = parseFloat(e.target.value);
                 onUpdateLayer(activeLayer.id, { scale: isNaN(val) ? 1.0 : val });
               }}
-              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+              style={{ backgroundColor: "#26221c" }}
             />
           </div>
 
           {/* Auto-Hide Duration Buttons */}
-          <div className="pt-1.5 border-t border-slate-800/60">
-            <div className="flex items-center justify-between mb-1.5 text-xs text-slate-300">
-              <span className="flex items-center space-x-1 font-semibold">
-                <Clock className="w-3.5 h-3.5 text-indigo-400" />
+          <div className="pt-1.5" style={{ borderTop: "1px solid var(--border-subtle)" }}>
+            <div className="flex items-center justify-between mb-1.5 text-xs">
+              <span className="flex items-center space-x-1 font-semibold" style={{ color: "var(--text-body)" }}>
+                <Clock className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                 <span>Auto-Ocultar:</span>
               </span>
-              <span className="font-mono text-indigo-400 font-semibold">
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {activeLayer.auto_hide_seconds ? `${activeLayer.auto_hide_seconds}s` : "Fijo"}
               </span>
             </div>
             <div className="grid grid-cols-6 gap-1">
-              {TIMER_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => onUpdateLayer(activeLayer.id, { auto_hide_seconds: opt.value })}
-                  className={`py-1 text-xs font-medium rounded border transition-colors ${
-                    (activeLayer.auto_hide_seconds || 0) === opt.value
-                      ? "bg-indigo-600 text-white border-indigo-500"
-                      : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+              {TIMER_OPTIONS.map((opt) => {
+                const active = (activeLayer.auto_hide_seconds || 0) === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() => onUpdateLayer(activeLayer.id, { auto_hide_seconds: opt.value })}
+                    className="py-1 text-xs font-medium rounded transition-colors"
+                    style={
+                      active
+                        ? {
+                            backgroundColor: "var(--accent-subtle)",
+                            border: "1px solid var(--border-accent)",
+                            color: "var(--accent-bright)",
+                          }
+                        : {
+                            backgroundColor: "var(--bg-card)",
+                            border: "1px solid var(--border-subtle)",
+                            color: "var(--text-body)",
+                          }
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
       ) : (
-        <div className="p-3 bg-slate-950/40 rounded-xl border border-dashed border-slate-800 text-center">
-          <p className="text-xs text-slate-400">
-            Ninguna capa seleccionada. Haz clic en una imagen para activarla y editar su opacidad/tamaño.
+        <div
+          className="p-3 rounded-xl text-center"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            border: "1px dashed var(--border-medium)",
+          }}
+        >
+          <p className="text-xs" style={{ color: "var(--text-body)" }}>
+            Ninguna capa seleccionada. Haz clic en una imagen para editar su opacidad y tamaño.
           </p>
         </div>
       )}
 
       {/* Saved Gallery (10 items max) */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-sm font-semibold text-slate-300">
-          <div className="flex items-center space-x-1.5">
-            <FolderOpen className="w-4 h-4 text-indigo-400" />
+        <div className="flex items-center justify-between text-sm font-semibold">
+          <div className="flex items-center space-x-1.5" style={{ color: "var(--text-primary)" }}>
+            <FolderOpen className="w-4 h-4" style={{ color: "var(--accent)" }} />
             <span>Galería Guardada ({savedImages.length}/{MAX_IMAGE_LIMIT})</span>
           </div>
         </div>
@@ -592,14 +649,24 @@ export function ImageControls({
                   onClick={() => {
                     if (!isEditing) onAddLayer({ name: img.name, url: img.url });
                   }}
-                  className={`group relative rounded-xl border p-1.5 cursor-pointer transition-all flex flex-col items-center bg-slate-950/80 hover:bg-slate-900 ${
+                  className="group relative rounded-xl p-1.5 cursor-pointer transition-all flex flex-col items-center"
+                  style={
                     isAlreadyActive
-                      ? "border-emerald-500 ring-1 ring-emerald-500/40"
-                      : "border-slate-800 hover:border-slate-700"
-                  }`}
-                  title={`${img.name} (Clic para proyectar en OBS)`}
+                      ? {
+                          backgroundColor: "var(--bg-surface)",
+                          border: "1px solid rgba(61, 158, 92, 0.7)",
+                        }
+                      : {
+                          backgroundColor: "var(--bg-surface)",
+                          border: "1px solid var(--border-subtle)",
+                        }
+                  }
+                  title={`${img.name} (Clic para añadir al lienzo)`}
                 >
-                  <div className="w-full h-14 bg-slate-900 rounded-lg overflow-hidden flex items-center justify-center relative">
+                  <div
+                    className="w-full h-14 rounded-lg overflow-hidden flex items-center justify-center relative"
+                    style={{ backgroundColor: "var(--bg-base)" }}
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={img.url}
@@ -607,12 +674,18 @@ export function ImageControls({
                       className="w-full h-full object-contain"
                     />
                     {isAlreadyActive ? (
-                      <div className="absolute top-1 left-1 bg-emerald-500 text-white rounded-full p-0.5 shadow">
+                      <div
+                        className="absolute top-1 left-1 rounded-full p-0.5 shadow"
+                        style={{ backgroundColor: "var(--success)", color: "#fff" }}
+                      >
                         <Check className="w-3 h-3" />
                       </div>
                     ) : (
-                      <div className="absolute inset-0 bg-indigo-600/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        <Plus className="w-4 h-4 text-white" />
+                      <div
+                        className="absolute inset-0 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
+                        style={{ backgroundColor: "rgba(212, 160, 60, 0.25)" }}
+                      >
+                        <Plus className="w-4 h-4" style={{ color: "var(--text-primary)" }} />
                       </div>
                     )}
 
@@ -624,14 +697,22 @@ export function ImageControls({
                           setEditingImageId(img.id);
                           setEditingImageName(img.name);
                         }}
-                        className="p-1 bg-slate-950/90 hover:bg-indigo-600 text-slate-300 hover:text-white rounded shadow"
+                        className="p-1 rounded shadow"
+                        style={{
+                          backgroundColor: "rgba(10, 9, 7, 0.9)",
+                          color: "var(--accent-bright)",
+                        }}
                         title="Renombrar imagen"
                       >
                         <Pencil className="w-2.5 h-2.5" />
                       </button>
                       <button
                         onClick={(e) => handleDeleteSavedImage(img.id, e)}
-                        className="p-1 bg-slate-950/90 hover:bg-rose-600 text-slate-300 hover:text-white rounded shadow"
+                        className="p-1 rounded shadow"
+                        style={{
+                          backgroundColor: "rgba(10, 9, 7, 0.9)",
+                          color: "var(--danger)",
+                        }}
                         title="Eliminar de la galería"
                       >
                         <Trash2 className="w-2.5 h-2.5" />
@@ -654,23 +735,33 @@ export function ImageControls({
                           if (e.key === "Escape") setEditingImageId(null);
                         }}
                         autoFocus
-                        className="w-full bg-slate-900 border border-indigo-500 rounded px-1 py-0.5 text-xs text-white focus:outline-none"
+                        className="w-full rounded px-1 py-0.5 text-xs focus:outline-none"
+                        style={{
+                          backgroundColor: "var(--bg-base)",
+                          border: "1px solid var(--border-accent)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                       <button
                         onClick={() => handleSaveRename(img.id)}
-                        className="p-1 text-emerald-400 hover:text-white bg-slate-900 rounded"
+                        className="p-1 rounded"
+                        style={{ color: "var(--success)", backgroundColor: "var(--bg-base)" }}
                       >
                         <Check className="w-3 h-3" />
                       </button>
                       <button
                         onClick={() => setEditingImageId(null)}
-                        className="p-1 text-slate-400 hover:text-white bg-slate-900 rounded"
+                        className="p-1 rounded"
+                        style={{ color: "var(--text-body)", backgroundColor: "var(--bg-base)" }}
                       >
                         <X className="w-3 h-3" />
                       </button>
                     </div>
                   ) : (
-                    <span className="text-xs font-semibold text-slate-200 truncate w-full text-center mt-1.5 px-0.5">
+                    <span
+                      className="text-xs font-semibold truncate w-full text-center mt-1.5 px-0.5"
+                      style={{ color: "var(--text-primary)" }}
+                    >
                       {img.name}
                     </span>
                   )}
@@ -679,14 +770,14 @@ export function ImageControls({
             })}
           </div>
         ) : (
-          <p className="text-xs text-slate-500 text-center py-3">
+          <p className="text-xs text-center py-3" style={{ color: "var(--text-muted)" }}>
             No tienes imágenes guardadas. Arrastra archivos abajo.
           </p>
         )}
       </div>
 
       {/* Upload Zone & Link Input */}
-      <div className="space-y-2 pt-1 border-t border-slate-800">
+      <div className="space-y-2 pt-2" style={{ borderTop: "1px solid var(--border-subtle)" }}>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -706,11 +797,20 @@ export function ImageControls({
             }
             fileInputRef.current?.click();
           }}
-          className={`border border-dashed rounded-xl py-3 px-2 text-center cursor-pointer transition-all ${
+          className={`rounded-xl py-3 px-2 text-center cursor-pointer transition-all ${
+            savedImages.length >= MAX_IMAGE_LIMIT ? "opacity-40 cursor-not-allowed" : ""
+          }`}
+          style={
             isDraggingFile
-              ? "border-indigo-500 bg-indigo-500/10"
-              : "border-slate-800 hover:border-slate-700 bg-slate-950/40"
-          } ${savedImages.length >= MAX_IMAGE_LIMIT ? "opacity-40 cursor-not-allowed" : ""}`}
+              ? {
+                  backgroundColor: "var(--accent-subtle)",
+                  border: "1px dashed var(--accent-bright)",
+                }
+              : {
+                  backgroundColor: "var(--bg-surface)",
+                  border: "1px dashed var(--border-medium)",
+                }
+          }
         >
           <input
             ref={fileInputRef}
@@ -725,20 +825,34 @@ export function ImageControls({
           />
 
           <div className="flex items-center justify-center space-x-2">
-            <Upload className="w-4 h-4 text-indigo-400" />
-            <span className="text-xs font-semibold text-slate-300">
+            <Upload className="w-4 h-4" style={{ color: "var(--accent)" }} />
+            <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
               {isUploading ? "Subiendo..." : "Subir Imagen o GIF (máx. 8 MB)"}
             </span>
           </div>
         </div>
 
         {/* GIPHY Recommendation Banner */}
-        <div className="flex items-center justify-between p-2 bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-slate-900 border border-purple-500/30 rounded-xl text-xs">
+        <div
+          className="flex items-center justify-between p-2 rounded-xl text-xs"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            border: "1px solid var(--border-subtle)",
+          }}
+        >
           <div className="flex items-center space-x-2 truncate">
-            <span className="text-xs font-black px-1.5 py-0.5 rounded bg-purple-500 text-white shadow-sm tracking-wider">
+            <span
+              className="text-xs font-bold px-1.5 py-0.5 rounded tracking-wider"
+              style={{
+                backgroundColor: "var(--accent-subtle)",
+                color: "var(--accent-bright)",
+                border: "1px solid var(--border-accent)",
+                fontFamily: "var(--font-mono)",
+              }}
+            >
               GIPHY
             </span>
-            <span className="text-xs text-slate-300 truncate">
+            <span className="text-xs truncate" style={{ color: "var(--text-body)" }}>
               Copia y pega cualquier GIF de GIPHY
             </span>
           </div>
@@ -746,10 +860,10 @@ export function ImageControls({
             href="https://giphy.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center space-x-1 text-xs font-bold text-purple-300 hover:text-white px-2 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/40 transition-colors flex-shrink-0"
+            className="btn btn-secondary btn-sm px-2.5 py-1 text-xs flex-shrink-0"
           >
             <span>Buscar GIFs</span>
-            <ExternalLink className="w-2.5 h-2.5" />
+            <ExternalLink className="w-2.5 h-2.5" style={{ color: "var(--accent)" }} />
           </a>
         </div>
 
@@ -761,14 +875,22 @@ export function ImageControls({
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="URL de imagen / GIF..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 pr-7"
+              className="w-full rounded-[10px] px-2.5 py-1.5 text-xs focus:outline-none pr-7"
+              style={{
+                backgroundColor: "var(--bg-base)",
+                border: "1px solid var(--border-medium)",
+                color: "var(--text-primary)",
+              }}
             />
-            <LinkIcon className="absolute right-2 top-2 w-3.5 h-3.5 text-slate-500" />
+            <LinkIcon
+              className="absolute right-2 top-2 w-3.5 h-3.5"
+              style={{ color: "var(--text-muted)" }}
+            />
           </div>
           <button
             type="submit"
             disabled={!urlInput.trim()}
-            className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-lg text-xs font-semibold"
+            className="btn btn-primary btn-sm px-3 py-1.5"
           >
             Añadir
           </button>

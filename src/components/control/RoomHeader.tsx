@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   Copy,
   Check,
@@ -43,60 +44,94 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
 
   return (
     <>
-      <header className="bg-slate-900/80 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40 px-4 lg:px-8 py-3.5">
-        <div className="max-w-[1700px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <header
+        className="sticky top-0 z-40 px-4 lg:px-8 py-3"
+        style={{
+          backgroundColor: "rgba(10, 9, 7, 0.86)",
+          backdropFilter: "blur(16px) saturate(1.4)",
+          borderBottom: "1px solid var(--border-subtle)",
+        }}
+      >
+        <div className="max-w-[1780px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Logo & Room Title */}
           <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <Radio className="w-5 h-5 text-white animate-pulse-subtle" />
-            </div>
+            <Link
+              href="/"
+              className="w-9 h-9 rounded-[10px] flex items-center justify-center transition-transform hover:scale-105"
+              style={{
+                backgroundColor: "var(--bg-card)",
+                border: "1px solid var(--border-accent)",
+                boxShadow: "0 0 16px rgba(212, 160, 60, 0.18)",
+              }}
+              title="Volver al inicio"
+            >
+              <Radio className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
+            </Link>
             <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-base font-bold text-white tracking-tight">
+              <div className="flex items-center flex-wrap gap-2">
+                <h1 className="text-base font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
                   SnapScene
                 </h1>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                  OBS Control
-                </span>
                 <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                  className="text-[11px] font-medium"
+                  style={{ fontFamily: "var(--font-mono)", color: "var(--accent)" }}
+                >
+                  [CONTROL OBS]
+                </span>
+
+                <span
+                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium"
+                  style={
                     isConnected
-                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                      : "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                  }`}
+                      ? {
+                          backgroundColor: "rgba(61, 158, 92, 0.10)",
+                          color: "var(--success)",
+                          border: "1px solid rgba(61, 158, 92, 0.25)",
+                          fontFamily: "var(--font-mono)",
+                        }
+                      : {
+                          backgroundColor: "rgba(212, 160, 60, 0.10)",
+                          color: "var(--accent-bright)",
+                          border: "1px solid var(--border-accent)",
+                          fontFamily: "var(--font-mono)",
+                        }
+                  }
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                      isConnected ? "bg-emerald-400 animate-ping" : "bg-amber-400"
+                      isConnected ? "animate-ping" : ""
                     }`}
+                    style={{ backgroundColor: isConnected ? "var(--success)" : "var(--accent)" }}
                   />
-                  {isConnected ? "Sincronizado" : "Conectando..."}
+                  {isConnected ? "EN LÍNEA" : "CONECTANDO..."}
                 </span>
 
                 {isConnected && (
                   <span
-                    className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border transition-all ${
-                      moderatorsCount > 1
-                        ? "bg-indigo-500/15 text-indigo-300 border-indigo-500/30 animate-pulse-subtle"
-                        : "bg-slate-800/80 text-slate-400 border-slate-700/60"
-                    }`}
+                    className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
+                    style={{
+                      backgroundColor: "var(--bg-card)",
+                      color: moderatorsCount > 1 ? "var(--accent-bright)" : "var(--text-body)",
+                      border:
+                        moderatorsCount > 1
+                          ? "1px solid var(--border-accent)"
+                          : "1px solid var(--border-subtle)",
+                    }}
                     title={
                       moderatorsCount > 1
-                        ? `${moderatorsCount} personas interactuando en simultáneo en esta sala`
-                        : "1 persona conectada a esta sala"
+                        ? `${moderatorsCount} personas operando en simultáneo en esta sala`
+                        : "1 moderador conectado"
                     }
                   >
-                    <Users className="w-3 h-3 text-indigo-400" />
+                    <Users className="w-3 h-3" style={{ color: "var(--accent)" }} />
                     <span>
-                      {moderatorsCount > 1
-                        ? `${moderatorsCount} en vivo`
-                        : "1 moderador"}
+                      {moderatorsCount > 1 ? `${moderatorsCount} en vivo` : "1 moderador"}
                     </span>
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 font-mono">
-                Sala: <span className="text-slate-200 font-semibold">{room}</span>
+              <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
+                SALA // <span style={{ color: "var(--text-primary)" }}>{room}</span>
               </p>
             </div>
           </div>
@@ -106,17 +141,17 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
             {/* Copy OBS Browser Source URL */}
             <button
               onClick={copyOverlayUrl}
-              className="inline-flex items-center space-x-1.5 text-xs font-medium px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg border border-slate-700/80 transition-all shadow-sm"
+              className="btn btn-secondary btn-sm"
               title="Copiar URL para añadir como Fuente de Navegador en OBS Studio"
             >
               {copied ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-400 font-semibold">¡URL Copiada!</span>
+                  <Check className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
+                  <span style={{ color: "var(--success)" }}>URL Copiada</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5 text-slate-400" />
+                  <Copy className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                   <span>Copiar Link OBS</span>
                 </>
               )}
@@ -127,30 +162,30 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
               href={`/overlay/${room}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center space-x-1 text-xs font-medium px-2.5 py-2 bg-slate-800/80 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700/60 transition-all"
+              className="btn btn-secondary btn-sm"
               title="Abrir vista de overlay en pestaña externa"
             >
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5" style={{ color: "var(--text-body)" }} />
               <span className="hidden sm:inline">Ver Overlay</span>
             </a>
 
             {/* OBS Guide Modal Trigger */}
             <button
               onClick={() => setShowObsHelp(true)}
-              className="inline-flex items-center space-x-1 text-xs font-medium px-2.5 py-2 bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-slate-200 rounded-lg border border-slate-700/60 transition-all"
+              className="btn btn-secondary btn-sm"
               title="Instrucciones para configurar en OBS Studio"
             >
-              <HelpCircle className="w-3.5 h-3.5" />
+              <HelpCircle className="w-3.5 h-3.5" style={{ color: "var(--text-body)" }} />
               <span className="hidden sm:inline">Guía OBS</span>
             </button>
 
             {/* Panic Button */}
             <button
               onClick={onPanic}
-              className="inline-flex items-center space-x-2 text-xs font-bold px-4 py-2 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white rounded-lg shadow-lg shadow-rose-600/30 active:scale-95 transition-all"
-              title="Detener audios y ocultar todas las imágenes en pantalla de inmediato"
+              className="btn btn-danger btn-sm"
+              title="Silenciar audios y ocultar todas las capas en pantalla de inmediato"
             >
-              <AlertOctagon className="w-4 h-4 animate-bounce" />
+              <AlertOctagon className="w-4 h-4" />
               <span>LIMPIAR TODO</span>
             </button>
           </div>
@@ -159,53 +194,78 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
 
       {/* OBS Configuration Guide Modal */}
       {showObsHelp && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in"
+          style={{ backgroundColor: "rgba(5, 4, 3, 0.85)", backdropFilter: "blur(8px)" }}
+        >
+          <div className="lux-card featured max-w-lg w-full p-6 sm:p-7 relative">
             <button
               onClick={() => setShowObsHelp(false)}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+              className="absolute top-4 right-4 p-1.5 rounded-lg transition-colors"
+              style={{ color: "var(--text-body)" }}
             >
               <X className="w-5 h-5" />
             </button>
 
+            <span className="section-label">[Guía OBS Studio]</span>
+
             <div className="flex items-center space-x-3 mb-4">
-              <div className="p-2.5 bg-indigo-500/10 rounded-xl text-indigo-400 border border-indigo-500/20">
-                <HelpCircle className="w-6 h-6" />
+              <div
+                className="p-2.5 rounded-[10px]"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  border: "1px solid var(--border-accent)",
+                  color: "var(--accent-bright)",
+                }}
+              >
+                <HelpCircle className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-bold text-white">
-                Cómo agregar a OBS Studio
+              <h3 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
+                Cómo conectar en OBS Studio
               </h3>
             </div>
 
-            <ol className="space-y-3 text-sm text-slate-300 list-decimal list-inside mb-6">
+            <ol
+              className="space-y-3 text-sm list-decimal list-inside mb-6 leading-relaxed"
+              style={{ color: "var(--text-body)" }}
+            >
               <li>
-                En OBS Studio, dirígete al panel de <strong>Fuentes</strong> y presiona{" "}
-                <strong>+</strong>.
+                En OBS Studio, abre el panel de <strong style={{ color: "var(--text-primary)" }}>Fuentes</strong> y presiona{" "}
+                <strong style={{ color: "var(--text-primary)" }}>+</strong>.
               </li>
               <li>
-                Selecciona <strong>Navegador (Browser Source)</strong> y ponle un nombre (ej. <em>SnapScene Overlay</em>).
+                Selecciona <strong style={{ color: "var(--text-primary)" }}>Navegador (Browser Source)</strong> y asigna un nombre.
               </li>
               <li>
-                En la casilla <strong>URL</strong>, pega el siguiente enlace:
-                <div className="mt-1 p-2 bg-slate-950 rounded border border-slate-800 font-mono text-xs text-indigo-400 break-all select-all">
+                En el campo <strong style={{ color: "var(--text-primary)" }}>URL</strong>, pega el siguiente enlace:
+                <div
+                  className="mt-2 p-2.5 rounded-lg text-xs break-all select-all"
+                  style={{
+                    backgroundColor: "var(--bg-base)",
+                    border: "1px solid var(--border-medium)",
+                    fontFamily: "var(--font-mono)",
+                    color: "var(--accent-bright)",
+                  }}
+                >
                   {getOverlayUrl()}
                 </div>
               </li>
               <li>
-                Configura el <strong>Ancho (Width): 1920</strong> y el{" "}
-                <strong>Alto (Height): 1080</strong>.
+                Configura <strong style={{ color: "var(--text-primary)" }}>Ancho: 1920</strong> y{" "}
+                <strong style={{ color: "var(--text-primary)" }}>Alto: 1080</strong>.
               </li>
               <li className="flex items-start space-x-2">
-                <Volume2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                <Volume2 className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--success)" }} />
                 <span>
-                  <strong>Controlar audio:</strong> Marca la casilla <em>"Controlar audio a través de OBS"</em> si deseas ver la barra de volumen del overlay en el Mezclador de audio de OBS.
+                  <strong style={{ color: "var(--text-primary)" }}>Controlar audio:</strong> Marca{" "}
+                  <em>&quot;Controlar audio a través de OBS&quot;</em> si quieres gestionar el volumen desde tu mezclador.
                 </span>
               </li>
             </ol>
 
             <button
               onClick={() => setShowObsHelp(false)}
-              className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-colors"
+              className="btn btn-primary w-full"
             >
               Entendido
             </button>

@@ -154,21 +154,39 @@ export function TextControls({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+    <div className="lux-card p-4 sm:p-5 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+      <div
+        className="flex items-center justify-between pb-3"
+        style={{ borderBottom: "1px solid var(--border-subtle)" }}
+      >
         <div className="flex items-center space-x-2.5">
-          <div className="p-2 bg-indigo-500/10 rounded-xl text-indigo-400 border border-indigo-500/20">
-            <Type className="w-5 h-5" />
+          <div
+            className="p-2 rounded-[10px]"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              border: "1px solid var(--border-accent)",
+              color: "var(--accent-bright)",
+            }}
+          >
+            <Type className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white tracking-wide">
+            <h3 className="text-sm font-bold tracking-wide" style={{ color: "var(--text-primary)" }}>
               Cuadros de Texto
             </h3>
           </div>
         </div>
 
-        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-mono">
+        <span
+          className="text-xs font-bold px-2.5 py-0.5 rounded-full"
+          style={{
+            fontFamily: "var(--font-mono)",
+            backgroundColor: "var(--accent-subtle)",
+            color: "var(--accent-bright)",
+            border: "1px solid var(--border-accent)",
+          }}
+        >
           {textLayers.length}/{MAX_TEXT_BOXES}
         </span>
       </div>
@@ -177,12 +195,9 @@ export function TextControls({
       <button
         onClick={() => onAddTextLayer()}
         disabled={textLayers.length >= MAX_TEXT_BOXES}
-        className={`w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl font-semibold text-sm transition-all shadow-md ${textLayers.length >= MAX_TEXT_BOXES
-          ? "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60"
-          : "bg-indigo-600 hover:bg-indigo-500 text-white active:scale-98 shadow-indigo-600/20"
-          }`}
+        className="btn btn-primary w-full py-2.5"
       >
-        <Plus className="w-4 h-4" />
+        <Plus className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
         <span>
           {textLayers.length >= MAX_TEXT_BOXES
             ? `Límite alcanzado (${MAX_TEXT_BOXES}/${MAX_TEXT_BOXES})`
@@ -192,10 +207,11 @@ export function TextControls({
 
       {/* List of Created Text Boxes */}
       {textLayers.length > 0 && (
-        <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
-            <span>Cuadros de Texto Activos ({textLayers.length})</span>
-            <span className="text-[11px] text-slate-500 font-mono">Haz clic para editar</span>
+        <div className="lux-subcard p-3 space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold">
+            <span style={{ color: "var(--text-primary)" }}>
+              Cuadros de Texto ({textLayers.length})
+            </span>
           </div>
 
           <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
@@ -207,13 +223,27 @@ export function TextControls({
                 <div
                   key={layer.id}
                   onClick={() => onSelectLayer(layer.id)}
-                  className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm cursor-pointer transition-all border ${isSelected
-                    ? "bg-indigo-600/25 border-indigo-500 text-white font-semibold"
-                    : "bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700"
-                    }`}
+                  className="flex items-center justify-between px-3 py-2 rounded-lg text-sm cursor-pointer transition-all"
+                  style={
+                    isSelected
+                      ? {
+                          backgroundColor: "var(--accent-subtle)",
+                          border: "1px solid var(--border-accent)",
+                          color: "var(--text-primary)",
+                          fontWeight: 600,
+                        }
+                      : {
+                          backgroundColor: "var(--bg-card)",
+                          border: "1px solid var(--border-subtle)",
+                          color: "var(--text-body)",
+                        }
+                  }
                 >
                   <div className="flex items-center space-x-2 truncate">
-                    <span className="w-2 h-2 rounded-full bg-indigo-400 flex-shrink-0" />
+                    <span
+                      className="w-2 h-2 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: isSelected ? "var(--accent-bright)" : "var(--text-muted)" }}
+                    />
                     <span className="truncate text-xs font-medium">
                       &quot;{displayText}&quot;
                     </span>
@@ -223,10 +253,8 @@ export function TextControls({
                     <button
                       disabled={idx === 0}
                       onClick={(e) => handleMoveLayer(idx, "up", e)}
-                      className={`p-1 rounded transition-colors ${idx === 0
-                        ? "opacity-20 cursor-not-allowed text-slate-600"
-                        : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
-                        }`}
+                      className="p-1 rounded transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
+                      style={{ color: "var(--text-body)" }}
                       title="Superponer al frente"
                     >
                       <ChevronUp className="w-3.5 h-3.5" />
@@ -235,10 +263,8 @@ export function TextControls({
                     <button
                       disabled={idx === textLayers.length - 1}
                       onClick={(e) => handleMoveLayer(idx, "down", e)}
-                      className={`p-1 rounded transition-colors ${idx === textLayers.length - 1
-                        ? "opacity-20 cursor-not-allowed text-slate-600"
-                        : "text-slate-400 hover:text-indigo-300 hover:bg-slate-800"
-                        }`}
+                      className="p-1 rounded transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
+                      style={{ color: "var(--text-body)" }}
                       title="Enviar atrás"
                     >
                       <ChevronDown className="w-3.5 h-3.5" />
@@ -249,10 +275,8 @@ export function TextControls({
                         e.stopPropagation();
                         onUpdateLayer(layer.id, { is_visible: !layer.is_visible });
                       }}
-                      className={`p-1 rounded transition-colors ${layer.is_visible
-                        ? "text-emerald-400 hover:bg-emerald-500/20"
-                        : "text-slate-500 hover:text-slate-300"
-                        }`}
+                      className="p-1 rounded transition-colors"
+                      style={{ color: layer.is_visible ? "var(--success)" : "var(--text-muted)" }}
                       title={layer.is_visible ? "Ocultar" : "Mostrar"}
                     >
                       {layer.is_visible ? (
@@ -267,7 +291,8 @@ export function TextControls({
                         e.stopPropagation();
                         onRemoveLayer(layer.id);
                       }}
-                      className="p-1 text-slate-500 hover:text-rose-400 rounded hover:bg-rose-500/10 transition-colors"
+                      className="p-1 rounded transition-colors hover:opacity-80"
+                      style={{ color: "var(--danger)" }}
                       title="Eliminar cuadro de texto"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -282,10 +307,16 @@ export function TextControls({
 
       {/* Text Box Editor */}
       {activeLayer ? (
-        <div className="space-y-3.5 p-3.5 bg-slate-950/80 rounded-xl border border-indigo-500/30">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-xs">
-            <div className="flex items-center space-x-1.5 font-bold text-white text-sm">
-              <Sliders className="w-4 h-4 text-indigo-400" />
+        <div
+          className="lux-subcard p-3.5 space-y-3.5"
+          style={{ borderColor: "var(--border-accent)" }}
+        >
+          <div
+            className="flex items-center justify-between pb-2 text-xs"
+            style={{ borderBottom: "1px solid var(--border-subtle)" }}
+          >
+            <div className="flex items-center space-x-1.5 font-bold text-sm" style={{ color: "var(--text-primary)" }}>
+              <Sliders className="w-4 h-4" style={{ color: "var(--accent)" }} />
               <span>Editar Cuadro de Texto</span>
             </div>
             <button
@@ -303,7 +334,8 @@ export function TextControls({
                   scale: 1.0,
                 })
               }
-              className="text-xs text-slate-400 hover:text-slate-200 flex items-center space-x-1"
+              className="text-xs flex items-center space-x-1 transition-opacity hover:opacity-80"
+              style={{ color: "var(--text-body)" }}
             >
               <RotateCcw className="w-3 h-3" />
               <span>Restablecer</span>
@@ -312,14 +344,20 @@ export function TextControls({
 
           {/* Text Content Input */}
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
-              <label>Contenido del Texto</label>
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <label style={{ color: "var(--text-primary)" }}>Contenido del Texto</label>
               {isPendingSync ? (
-                <span className="text-xs text-amber-400 font-mono flex items-center space-x-1 animate-pulse">
+                <span
+                  className="text-xs flex items-center space-x-1 animate-pulse"
+                  style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}
+                >
                   <span>Actualizando en 2s...</span>
                 </span>
               ) : (
-                <span className="text-xs text-slate-500 font-mono">
+                <span
+                  className="text-xs"
+                  style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}
+                >
                   Sincronizado
                 </span>
               )}
@@ -330,22 +368,32 @@ export function TextControls({
               onChange={(e) => handleTextChange(e.target.value)}
               onBlur={handleTextBlur}
               placeholder="Escribe el texto a mostrar en el directo..."
-              className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-none font-medium"
+              className="w-full rounded-lg p-2.5 text-sm focus:outline-none resize-none font-medium"
+              style={{
+                backgroundColor: "var(--bg-base)",
+                border: "1px solid var(--border-medium)",
+                color: "var(--text-primary)",
+              }}
             />
           </div>
 
           {/* Font Family Selector */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-300">
+            <label className="text-xs font-semibold" style={{ color: "var(--text-body)" }}>
               Tipo de Fuente
             </label>
             <select
               value={activeLayer.font_family || FONT_FAMILIES[0].value}
               onChange={(e) => onUpdateLayer(activeLayer.id, { font_family: e.target.value })}
-              className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs font-semibold text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full rounded-lg p-2 text-xs font-semibold focus:outline-none"
+              style={{
+                backgroundColor: "var(--bg-base)",
+                border: "1px solid var(--border-medium)",
+                color: "var(--text-primary)",
+              }}
             >
               {FONT_FAMILIES.map((f) => (
-                <option key={f.value} value={f.value}>
+                <option key={f.value} value={f.value} style={{ backgroundColor: "#161412" }}>
                   {f.label}
                 </option>
               ))}
@@ -356,14 +404,26 @@ export function TextControls({
           <div className="grid grid-cols-2 gap-2 pt-1">
             {/* Bold Toggle */}
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-300">Negrita</label>
+              <label className="text-xs font-semibold" style={{ color: "var(--text-body)" }}>
+                Negrita
+              </label>
               <button
                 type="button"
                 onClick={() => onUpdateLayer(activeLayer.id, { is_bold: !activeLayer.is_bold })}
-                className={`w-full flex items-center justify-center space-x-1.5 py-1.5 rounded-lg border text-xs font-bold transition-all ${activeLayer.is_bold
-                  ? "bg-indigo-600 text-white border-indigo-500 shadow"
-                  : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-                  }`}
+                className="w-full flex items-center justify-center space-x-1.5 py-1.5 rounded-lg text-xs font-bold transition-all"
+                style={
+                  activeLayer.is_bold
+                    ? {
+                        backgroundColor: "var(--accent-subtle)",
+                        border: "1px solid var(--border-accent)",
+                        color: "var(--accent-bright)",
+                      }
+                    : {
+                        backgroundColor: "var(--bg-card)",
+                        border: "1px solid var(--border-subtle)",
+                        color: "var(--text-body)",
+                      }
+                }
               >
                 <Bold className="w-3.5 h-3.5" />
                 <span>{activeLayer.is_bold ? "Negrita Activada" : "Normal"}</span>
@@ -372,15 +432,22 @@ export function TextControls({
 
             {/* Alignment Segmented Control */}
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-300">Alineación</label>
-              <div className="flex bg-slate-900 border border-slate-800 rounded-lg p-0.5">
+              <label className="text-xs font-semibold" style={{ color: "var(--text-body)" }}>
+                Alineación
+              </label>
+              <div
+                className="flex rounded-lg p-0.5"
+                style={{ backgroundColor: "var(--bg-base)", border: "1px solid var(--border-subtle)" }}
+              >
                 <button
                   type="button"
                   onClick={() => onUpdateLayer(activeLayer.id, { text_align: "left" })}
-                  className={`flex-1 py-1 rounded flex justify-center transition-colors ${activeLayer.text_align === "left"
-                    ? "bg-indigo-600 text-white"
-                    : "text-slate-400 hover:text-white"
-                    }`}
+                  className="flex-1 py-1 rounded flex justify-center transition-colors"
+                  style={
+                    activeLayer.text_align === "left"
+                      ? { backgroundColor: "var(--accent-subtle)", color: "var(--accent-bright)" }
+                      : { color: "var(--text-body)" }
+                  }
                   title="Izquierda"
                 >
                   <AlignLeft className="w-3.5 h-3.5" />
@@ -388,10 +455,12 @@ export function TextControls({
                 <button
                   type="button"
                   onClick={() => onUpdateLayer(activeLayer.id, { text_align: "center" })}
-                  className={`flex-1 py-1 rounded flex justify-center transition-colors ${activeLayer.text_align === "center" || !activeLayer.text_align
-                    ? "bg-indigo-600 text-white"
-                    : "text-slate-400 hover:text-white"
-                    }`}
+                  className="flex-1 py-1 rounded flex justify-center transition-colors"
+                  style={
+                    activeLayer.text_align === "center" || !activeLayer.text_align
+                      ? { backgroundColor: "var(--accent-subtle)", color: "var(--accent-bright)" }
+                      : { color: "var(--text-body)" }
+                  }
                   title="Centrado"
                 >
                   <AlignCenter className="w-3.5 h-3.5" />
@@ -399,10 +468,12 @@ export function TextControls({
                 <button
                   type="button"
                   onClick={() => onUpdateLayer(activeLayer.id, { text_align: "right" })}
-                  className={`flex-1 py-1 rounded flex justify-center transition-colors ${activeLayer.text_align === "right"
-                    ? "bg-indigo-600 text-white"
-                    : "text-slate-400 hover:text-white"
-                    }`}
+                  className="flex-1 py-1 rounded flex justify-center transition-colors"
+                  style={
+                    activeLayer.text_align === "right"
+                      ? { backgroundColor: "var(--accent-subtle)", color: "var(--accent-bright)" }
+                      : { color: "var(--text-body)" }
+                  }
                   title="Derecha"
                 >
                   <AlignRight className="w-3.5 h-3.5" />
@@ -413,9 +484,11 @@ export function TextControls({
 
           {/* Font Size Slider */}
           <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold text-slate-300">
-              <span>Tamaño de Fuente</span>
-              <span className="font-mono text-indigo-400">{activeLayer.font_size || 48}px</span>
+            <div className="flex justify-between text-xs font-semibold">
+              <span style={{ color: "var(--text-body)" }}>Tamaño de Fuente</span>
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
+                {activeLayer.font_size || 48}px
+              </span>
             </div>
             <input
               type="range"
@@ -430,7 +503,8 @@ export function TextControls({
                   scale: 1.0,
                 });
               }}
-              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+              style={{ backgroundColor: "#26221c" }}
             />
           </div>
 
@@ -438,9 +512,9 @@ export function TextControls({
           <div className="grid grid-cols-2 gap-3 pt-1">
             {/* Text Color */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
-                <span>Color de Texto</span>
-                <span className="font-mono text-[11px] text-slate-400">
+              <label className="text-xs font-semibold flex items-center justify-between">
+                <span style={{ color: "var(--text-body)" }}>Color</span>
+                <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
                   {activeLayer.text_color || "#FFFFFF"}
                 </span>
               </label>
@@ -449,7 +523,8 @@ export function TextControls({
                   type="color"
                   value={activeLayer.text_color || "#FFFFFF"}
                   onChange={(e) => onUpdateLayer(activeLayer.id, { text_color: e.target.value })}
-                  className="w-8 h-8 rounded border border-slate-700 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded cursor-pointer bg-transparent"
+                  style={{ border: "1px solid var(--border-medium)" }}
                 />
                 <div className="flex flex-wrap gap-1">
                   {PRESET_COLORS.slice(0, 4).map((c) => (
@@ -457,8 +532,8 @@ export function TextControls({
                       key={c}
                       type="button"
                       onClick={() => onUpdateLayer(activeLayer.id, { text_color: c })}
-                      style={{ backgroundColor: c }}
-                      className="w-5 h-5 rounded border border-slate-700/60 shadow-sm"
+                      style={{ backgroundColor: c, border: "1px solid var(--border-medium)" }}
+                      className="w-5 h-5 rounded shadow-sm"
                       title={c}
                     />
                   ))}
@@ -468,9 +543,9 @@ export function TextControls({
 
             {/* Shadow Color */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
-                <span>Color de Sombra</span>
-                <span className="font-mono text-[11px] text-slate-400">
+              <label className="text-xs font-semibold flex items-center justify-between">
+                <span style={{ color: "var(--text-body)" }}>Sombra</span>
+                <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
                   {activeLayer.text_shadow_color || "#000000"}
                 </span>
               </label>
@@ -481,7 +556,8 @@ export function TextControls({
                   onChange={(e) =>
                     onUpdateLayer(activeLayer.id, { text_shadow_color: e.target.value })
                   }
-                  className="w-8 h-8 rounded border border-slate-700 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded cursor-pointer bg-transparent"
+                  style={{ border: "1px solid var(--border-medium)" }}
                 />
                 <div className="flex flex-wrap gap-1">
                   {PRESET_COLORS.slice(4, 8).map((c) => (
@@ -489,8 +565,8 @@ export function TextControls({
                       key={c}
                       type="button"
                       onClick={() => onUpdateLayer(activeLayer.id, { text_shadow_color: c })}
-                      style={{ backgroundColor: c }}
-                      className="w-5 h-5 rounded border border-slate-700/60 shadow-sm"
+                      style={{ backgroundColor: c, border: "1px solid var(--border-medium)" }}
+                      className="w-5 h-5 rounded shadow-sm"
                       title={c}
                     />
                   ))}
@@ -501,9 +577,9 @@ export function TextControls({
 
           {/* Sombra Blur Slider */}
           <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold text-slate-300">
-              <span>Desenfoque de Sombra</span>
-              <span className="font-mono text-indigo-400">
+            <div className="flex justify-between text-xs font-semibold">
+              <span style={{ color: "var(--text-body)" }}>Desenfoque de Sombra</span>
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {activeLayer.text_shadow_blur ?? 4}px
               </span>
             </div>
@@ -517,15 +593,16 @@ export function TextControls({
                 const val = parseInt(e.target.value, 10);
                 onUpdateLayer(activeLayer.id, { text_shadow_blur: isNaN(val) ? 4 : val });
               }}
-              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+              style={{ backgroundColor: "#26221c" }}
             />
           </div>
 
-          {/* Interlineado (Line-Height) Slider */}
+          {/* Interlineado Slider */}
           <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold text-slate-300">
-              <span>Interlineado (Separación)</span>
-              <span className="font-mono text-indigo-400">
+            <div className="flex justify-between text-xs font-semibold">
+              <span style={{ color: "var(--text-body)" }}>Interlineado</span>
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {(activeLayer.line_height ?? 1.2).toFixed(2)}x
               </span>
             </div>
@@ -539,65 +616,97 @@ export function TextControls({
                 const val = parseFloat(e.target.value);
                 onUpdateLayer(activeLayer.id, { line_height: isNaN(val) ? 1.2 : val });
               }}
-              className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+              style={{ backgroundColor: "#26221c" }}
             />
           </div>
 
           {/* Background Color Options */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-300">Fondo de Caja</label>
+            <label className="text-xs font-semibold" style={{ color: "var(--text-body)" }}>
+              Fondo de Caja
+            </label>
             <div className="grid grid-cols-3 gap-1">
-              {PRESET_BG_COLORS.map((bg) => (
-                <button
-                  key={bg.label}
-                  type="button"
-                  onClick={() => onUpdateLayer(activeLayer.id, { bg_color: bg.value })}
-                  className={`py-1 px-1.5 rounded text-[11px] font-semibold border truncate transition-all ${(activeLayer.bg_color || "transparent") === bg.value
-                    ? "bg-indigo-600 text-white border-indigo-500"
-                    : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-                    }`}
-                >
-                  {bg.label}
-                </button>
-              ))}
+              {PRESET_BG_COLORS.map((bg) => {
+                const active = (activeLayer.bg_color || "transparent") === bg.value;
+                return (
+                  <button
+                    key={bg.label}
+                    type="button"
+                    onClick={() => onUpdateLayer(activeLayer.id, { bg_color: bg.value })}
+                    className="py-1 px-1.5 rounded text-[11px] font-semibold truncate transition-all"
+                    style={
+                      active
+                        ? {
+                            backgroundColor: "var(--accent-subtle)",
+                            border: "1px solid var(--border-accent)",
+                            color: "var(--accent-bright)",
+                          }
+                        : {
+                            backgroundColor: "var(--bg-card)",
+                            border: "1px solid var(--border-subtle)",
+                            color: "var(--text-body)",
+                          }
+                    }
+                  >
+                    {bg.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Auto-Hide Duration */}
-          <div className="pt-2 border-t border-slate-800/80">
-            <div className="flex items-center justify-between mb-1.5 text-xs text-slate-400">
-              <span className="flex items-center space-x-1 font-semibold text-slate-300">
-                <Clock className="w-3.5 h-3.5 text-indigo-400" />
+          <div className="pt-2" style={{ borderTop: "1px solid var(--border-subtle)" }}>
+            <div className="flex items-center justify-between mb-1.5 text-xs">
+              <span className="flex items-center space-x-1 font-semibold" style={{ color: "var(--text-body)" }}>
+                <Clock className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                 <span>Auto-Ocultar Texto:</span>
               </span>
-              <span className="font-mono text-indigo-400 font-bold">
+              <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {activeLayer.auto_hide_seconds ? `${activeLayer.auto_hide_seconds}s` : "Fijo"}
               </span>
             </div>
             <div className="grid grid-cols-5 gap-1">
-              {TIMER_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => onUpdateLayer(activeLayer.id, { auto_hide_seconds: opt.value })}
-                  className={`py-1 text-xs font-semibold rounded border transition-colors ${(activeLayer.auto_hide_seconds || 0) === opt.value
-                    ? "bg-indigo-600 text-white border-indigo-500"
-                    : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
-                    }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+              {TIMER_OPTIONS.map((opt) => {
+                const active = (activeLayer.auto_hide_seconds || 0) === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => onUpdateLayer(activeLayer.id, { auto_hide_seconds: opt.value })}
+                    className="py-1 text-xs font-semibold rounded transition-colors"
+                    style={
+                      active
+                        ? {
+                            backgroundColor: "var(--accent-subtle)",
+                            border: "1px solid var(--border-accent)",
+                            color: "var(--accent-bright)",
+                          }
+                        : {
+                            backgroundColor: "var(--bg-card)",
+                            border: "1px solid var(--border-subtle)",
+                            color: "var(--text-body)",
+                          }
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
       ) : (
-        <div className="p-4 bg-slate-950/40 rounded-xl border border-dashed border-slate-800 text-center space-y-1">
-          <p className="text-xs font-medium text-slate-400">
+        <div
+          className="p-4 rounded-xl text-center space-y-1"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            border: "1px dashed var(--border-medium)",
+          }}
+        >
+          <p className="text-xs font-medium" style={{ color: "var(--text-body)" }}>
             Ningún cuadro de texto seleccionado.
-          </p>
-          <p className="text-[11px] text-slate-500">
-            Inserta un nuevo cuadro arriba o selecciona uno en la lista para editarlo.
           </p>
         </div>
       )}

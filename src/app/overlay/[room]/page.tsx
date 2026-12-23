@@ -21,8 +21,8 @@ export async function generateMetadata({
   params,
 }: OverlayPageProps): Promise<Metadata> {
   return {
-    title: `SnapScene Overlay - ${params.room}`,
-    description: "OBS Studio Browser Source 1920x1080 Native Overlay View",
+    title: `SnapScene Overlay — ${params.room}`,
+    description: "Vista de transmisión transparente 1920x1080 lista para usar como fuente de navegador en OBS Studio.",
   };
 }
 

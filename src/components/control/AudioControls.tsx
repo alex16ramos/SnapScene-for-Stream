@@ -308,15 +308,25 @@ export function AudioControls({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-4">
+    <div className="lux-card p-4 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
-        <div className="flex items-center space-x-2">
-          <div className="p-1.5 bg-emerald-500/10 rounded-lg text-emerald-400 border border-emerald-500/20">
+      <div
+        className="flex items-center justify-between pb-2.5"
+        style={{ borderBottom: "1px solid var(--border-subtle)" }}
+      >
+        <div className="flex items-center space-x-2.5">
+          <div
+            className="p-2 rounded-[10px]"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              border: "1px solid var(--border-accent)",
+              color: "var(--accent-bright)",
+            }}
+          >
             <Music className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white tracking-wide">
+            <h3 className="text-sm font-bold tracking-wide" style={{ color: "var(--text-primary)" }}>
               Botonera Multisonido
             </h3>
           </div>
@@ -324,7 +334,7 @@ export function AudioControls({
 
         <button
           onClick={onStopAllSounds}
-          className="flex items-center space-x-1 px-2.5 py-1 bg-slate-800 hover:bg-rose-900/40 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-500/40 rounded-lg text-xs font-medium transition-all active:scale-95"
+          className="btn btn-danger btn-sm px-2.5 py-1 text-xs"
           title="Silenciar todos los audios"
         >
           <Square className="w-3 h-3 fill-current" />
@@ -333,24 +343,34 @@ export function AudioControls({
       </div>
 
       {errorMsg && (
-        <div className="flex items-center space-x-1.5 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/25 p-2 rounded-lg">
+        <div
+          className="flex items-center space-x-1.5 text-xs p-2.5 rounded-xl"
+          style={{
+            backgroundColor: "rgba(212, 160, 60, 0.12)",
+            border: "1px solid var(--border-accent)",
+            color: "var(--accent-bright)",
+          }}
+        >
           <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      {/* Volume Slider & Loop Toggle */}
-      <div className="space-y-2 p-2.5 bg-slate-950/70 rounded-xl border border-slate-800">
+      {/* Volume Slider */}
+      <div className="lux-subcard p-3 space-y-2">
         <div className="flex justify-between items-center text-xs font-semibold">
-          <span className="flex items-center space-x-1 text-slate-300">
+          <span className="flex items-center space-x-1.5" style={{ color: "var(--text-primary)" }}>
             {state.audio_volume === 0 ? (
-              <VolumeX className="w-3.5 h-3.5 text-slate-500" />
+              <VolumeX className="w-3.5 h-3.5" style={{ color: "var(--text-muted)" }} />
             ) : (
-              <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+              <Volume2 className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
             )}
             <span>Volumen OBS</span>
           </span>
-          <span className="font-mono text-emerald-400 font-semibold text-xs">
+          <span
+            className="font-semibold text-xs"
+            style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}
+          >
             {Math.round(state.audio_volume * 100)}%
           </span>
         </div>
@@ -364,15 +384,16 @@ export function AudioControls({
             const val = parseFloat(e.target.value);
             onBroadcastChange({ audio_volume: val });
           }}
-          className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+          className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
+          style={{ backgroundColor: "#26221c" }}
         />
       </div>
 
       {/* Saved Soundboard Buttons (10 max) */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-sm font-semibold text-slate-300">
-          <div className="flex items-center space-x-1.5">
-            <FolderOpen className="w-4 h-4 text-emerald-400" />
+        <div className="flex items-center justify-between text-sm font-semibold">
+          <div className="flex items-center space-x-1.5" style={{ color: "var(--text-primary)" }}>
+            <FolderOpen className="w-4 h-4" style={{ color: "var(--accent)" }} />
             <span>Botonera ({savedSounds.length}/{MAX_AUDIO_LIMIT})</span>
           </div>
         </div>
@@ -388,7 +409,11 @@ export function AudioControls({
                   onClick={() => {
                     if (!isEditing) triggerPolyphonicSound(sound.url, sound.name);
                   }}
-                  className="group flex items-center justify-between px-3 py-2 bg-slate-950/80 hover:bg-emerald-950/30 border border-slate-800 hover:border-emerald-500/40 rounded-xl cursor-pointer transition-all active:scale-98 shadow-sm"
+                  className="group flex items-center justify-between px-3 py-2 rounded-xl cursor-pointer transition-all active:scale-98"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    border: "1px solid var(--border-subtle)",
+                  }}
                 >
                   {isEditing ? (
                     <div
@@ -404,17 +429,24 @@ export function AudioControls({
                           if (e.key === "Escape") setEditingSoundId(null);
                         }}
                         autoFocus
-                        className="w-full bg-slate-900 border border-emerald-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none"
+                        className="w-full rounded px-1.5 py-0.5 text-xs focus:outline-none"
+                        style={{
+                          backgroundColor: "var(--bg-base)",
+                          border: "1px solid var(--border-accent)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                       <button
                         onClick={() => handleSaveSoundRename(sound.id)}
-                        className="p-1 text-emerald-400 hover:text-white bg-slate-900 rounded"
+                        className="p-1 rounded"
+                        style={{ color: "var(--success)", backgroundColor: "var(--bg-base)" }}
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => setEditingSoundId(null)}
-                        className="p-1 text-slate-400 hover:text-white bg-slate-900 rounded"
+                        className="p-1 rounded"
+                        style={{ color: "var(--text-body)", backgroundColor: "var(--bg-base)" }}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -422,8 +454,14 @@ export function AudioControls({
                   ) : (
                     <>
                       <div className="flex items-center space-x-2 truncate">
-                        <Play className="w-3.5 h-3.5 fill-emerald-400 text-emerald-400 flex-shrink-0" />
-                        <span className="text-xs font-semibold text-slate-200 truncate">
+                        <Play
+                          className="w-3.5 h-3.5 flex-shrink-0"
+                          style={{ color: "var(--accent-bright)", fill: "var(--accent-bright)" }}
+                        />
+                        <span
+                          className="text-xs font-semibold truncate"
+                          style={{ color: "var(--text-primary)" }}
+                        >
                           {sound.name}
                         </span>
                       </div>
@@ -435,14 +473,16 @@ export function AudioControls({
                             setEditingSoundId(sound.id);
                             setEditingSoundName(sound.name);
                           }}
-                          className="p-1 text-slate-400 hover:text-indigo-300 hover:bg-slate-800 rounded transition-colors"
+                          className="p-1 rounded transition-colors"
+                          style={{ color: "var(--accent-bright)" }}
                           title="Renombrar sonido"
                         >
                           <Pencil className="w-3 h-3" />
                         </button>
                         <button
                           onClick={(e) => handleDeleteSavedSound(sound.id, e)}
-                          className="p-1 text-slate-400 hover:text-white hover:bg-rose-600 rounded transition-colors"
+                          className="p-1 rounded transition-colors"
+                          style={{ color: "var(--danger)" }}
                           title="Eliminar sonido de la botonera"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -455,7 +495,7 @@ export function AudioControls({
             })}
           </div>
         ) : (
-          <p className="text-xs text-slate-500 text-center py-3">
+          <p className="text-xs text-center py-3" style={{ color: "var(--text-muted)" }}>
             No tienes sonidos guardados aún.
           </p>
         )}
@@ -463,8 +503,8 @@ export function AudioControls({
 
       {/* Preset Sounds */}
       <div>
-        <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-300 mb-1.5">
-          <Zap className="w-3.5 h-3.5 text-amber-400" />
+        <div className="flex items-center space-x-1.5 text-xs font-semibold mb-1.5" style={{ color: "var(--text-primary)" }}>
+          <Zap className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
           <span>Presets Rápidos:</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -472,17 +512,20 @@ export function AudioControls({
             <button
               key={sound.name}
               onClick={() => triggerPolyphonicSound(sound.url, sound.name)}
-              className="flex items-center justify-between px-2.5 py-1.5 bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 rounded-lg text-slate-200 text-xs font-medium transition-all truncate"
+              className="btn btn-secondary btn-sm justify-between px-2.5 py-1.5 text-xs truncate"
             >
               <span className="truncate">{sound.name}</span>
-              <Play className="w-2.5 h-2.5 fill-emerald-400 text-emerald-400 flex-shrink-0 ml-1" />
+              <Play
+                className="w-2.5 h-2.5 flex-shrink-0 ml-1"
+                style={{ color: "var(--accent-bright)", fill: "var(--accent-bright)" }}
+              />
             </button>
           ))}
         </div>
       </div>
 
       {/* Upload Custom Audio & URL Section */}
-      <div className="space-y-2 pt-1 border-t border-slate-800">
+      <div className="space-y-2 pt-2" style={{ borderTop: "1px solid var(--border-subtle)" }}>
         <div className="flex items-center gap-1.5">
           <input
             ref={fileInputRef}
@@ -504,24 +547,36 @@ export function AudioControls({
               fileInputRef.current?.click();
             }}
             disabled={isUploading || savedSounds.length >= MAX_AUDIO_LIMIT}
-            className={`w-full flex items-center justify-center space-x-1.5 py-2 px-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 rounded-lg text-xs font-medium border border-slate-700 transition-colors ${
-              savedSounds.length >= MAX_AUDIO_LIMIT ? "cursor-not-allowed" : ""
-            }`}
+            className="btn btn-secondary btn-sm w-full py-2"
           >
-            <Upload className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="text-xs font-semibold text-slate-200">
+            <Upload className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
+            <span className="text-xs font-semibold">
               {isUploading ? "Subiendo..." : "Subir audio (máx. 10s y 0.5 MB)"}
             </span>
           </button>
         </div>
 
         {/* MyInstants Recommendation Banner */}
-        <div className="flex items-center justify-between p-2 bg-gradient-to-r from-emerald-950/40 via-teal-950/30 to-slate-900 border border-emerald-500/30 rounded-xl text-xs">
+        <div
+          className="flex items-center justify-between p-2 rounded-xl text-xs"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            border: "1px solid var(--border-subtle)",
+          }}
+        >
           <div className="flex items-center space-x-2 truncate">
-            <span className="text-xs font-black px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 shadow-sm tracking-wider">
+            <span
+              className="text-xs font-bold px-1.5 py-0.5 rounded tracking-wider"
+              style={{
+                backgroundColor: "var(--accent-subtle)",
+                color: "var(--accent-bright)",
+                border: "1px solid var(--border-accent)",
+                fontFamily: "var(--font-mono)",
+              }}
+            >
               MYINSTANTS
             </span>
-            <span className="text-xs text-slate-300 truncate">
+            <span className="text-xs truncate" style={{ color: "var(--text-body)" }}>
               Pega cualquier link de botón de MyInstants
             </span>
           </div>
@@ -529,10 +584,10 @@ export function AudioControls({
             href="https://www.myinstants.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center space-x-1 text-xs font-bold text-emerald-300 hover:text-white px-2 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 transition-colors flex-shrink-0"
+            className="btn btn-secondary btn-sm px-2.5 py-1 text-xs flex-shrink-0"
           >
             <span>Buscar Sonidos</span>
-            <ExternalLink className="w-2.5 h-2.5" />
+            <ExternalLink className="w-2.5 h-2.5" style={{ color: "var(--accent)" }} />
           </a>
         </div>
 
@@ -544,14 +599,22 @@ export function AudioControls({
               value={audioUrlInput}
               onChange={(e) => setAudioUrlInput(e.target.value)}
               placeholder="URL de sonido..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 pr-7"
+              className="w-full rounded-[10px] px-2.5 py-1.5 text-xs focus:outline-none pr-7"
+              style={{
+                backgroundColor: "var(--bg-base)",
+                border: "1px solid var(--border-medium)",
+                color: "var(--text-primary)",
+              }}
             />
-            <LinkIcon className="absolute right-2 top-2 w-3 h-3 text-slate-500" />
+            <LinkIcon
+              className="absolute right-2 top-2 w-3 h-3"
+              style={{ color: "var(--text-muted)" }}
+            />
           </div>
           <button
             type="submit"
             disabled={!audioUrlInput.trim()}
-            className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white rounded-lg text-xs font-semibold transition-colors"
+            className="btn btn-primary btn-sm px-3 py-1.5"
           >
             Cargar
           </button>

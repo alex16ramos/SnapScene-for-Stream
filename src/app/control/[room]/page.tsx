@@ -12,8 +12,8 @@ export async function generateMetadata({
   params,
 }: ControlPageProps): Promise<Metadata> {
   return {
-    title: `SnapScene Control - ${params.room}`,
-    description: "Panel de control en tiempo real para OBS Studio",
+    title: `SnapScene Control — ${params.room}`,
+    description: "Gestiona imágenes, textos, capturas de fuente, dibujos y sonidos en vivo para tu transmisión.",
   };
 }
 
