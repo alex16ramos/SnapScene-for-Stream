@@ -807,9 +807,9 @@ export function ControlPanel({ room }: ControlPanelProps) {
         />
         <p
           className="text-sm font-medium"
-          style={{ color: "var(--text-body)", fontFamily: "var(--font-mono)" }}
+          style={{ color: "var(--text-body)" }}
         >
-          CARGANDO SALA // {room}
+          Cargando sala...
         </p>
       </div>
     );
