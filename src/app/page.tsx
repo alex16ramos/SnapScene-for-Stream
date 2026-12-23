@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Radio,
   ArrowRight,
@@ -15,8 +16,20 @@ import {
   PenTool,
   Type,
   Monitor,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
 } from "lucide-react";
 import { sanitizeRoomName } from "@/lib/utils";
+
+type RoomCheckStatus =
+  | "idle"
+  | "invalid"
+  | "checking"
+  | "available"
+  | "taken"
+  | "reserved"
+  | "error";
 
 const CYCLING_WORDS = ["al instante", "sin cortes", "a tu ritmo"];
 
@@ -40,7 +53,11 @@ const FAQ_ITEMS = [
 ];
 
 export default function HomePage() {
-  const [roomInput, setRoomInput] = useState("mi-canal");
+  const router = useRouter();
+  const [roomInput, setRoomInput] = useState("");
+  const [roomStatus, setRoomStatus] = useState<RoomCheckStatus>("idle");
+  const [checkedRoom, setCheckedRoom] = useState<string>("");
+  const [checkTrigger, setCheckTrigger] = useState(0);
   const [copiedOverlay, setCopiedOverlay] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [wordIdx, setWordIdx] = useState(0);
@@ -48,7 +65,78 @@ export default function HomePage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  const cleanRoom = sanitizeRoomName(roomInput) || "mi-canal";
+  const cleanRoom = sanitizeRoomName(roomInput);
+  const isVerifiedMatch = Boolean(cleanRoom) && checkedRoom === cleanRoom;
+  const canOpenRoom =
+    isVerifiedMatch && (roomStatus === "available" || roomStatus === "taken");
+  const canCopyLink =
+    Boolean(cleanRoom) &&
+    cleanRoom.length >= 2 &&
+    /[a-z0-9]/.test(cleanRoom) &&
+    roomStatus !== "reserved";
+
+  // Debounced real-time room name verification
+  useEffect(() => {
+    if (!cleanRoom) {
+      setRoomStatus("idle");
+      setCheckedRoom("");
+      return;
+    }
+
+    if (cleanRoom.length < 2 || !/[a-z0-9]/.test(cleanRoom)) {
+      setRoomStatus("invalid");
+      setCheckedRoom(cleanRoom);
+      return;
+    }
+
+    if (cleanRoom === "demo") {
+      setRoomStatus("reserved");
+      setCheckedRoom("demo");
+      return;
+    }
+
+    const controller = new AbortController();
+    setRoomStatus("checking");
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/room/check?room=${encodeURIComponent(cleanRoom)}`,
+          { cache: "no-store", signal: controller.signal }
+        );
+        const data = await res.json();
+
+        if (!res.ok || !data?.success) {
+          setRoomStatus("error");
+          return;
+        }
+
+        if (data.reserved) {
+          setRoomStatus("reserved");
+          setCheckedRoom(cleanRoom);
+        } else if (data.invalid) {
+          setRoomStatus("invalid");
+          setCheckedRoom(cleanRoom);
+        } else if (data.exists) {
+          setRoomStatus("taken");
+          setCheckedRoom(cleanRoom);
+        } else {
+          setRoomStatus("available");
+          setCheckedRoom(cleanRoom);
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        setRoomStatus("error");
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [cleanRoom, checkTrigger]);
 
   // Navbar blur on scroll
   useEffect(() => {
@@ -138,7 +226,14 @@ export default function HomePage() {
     setRoomInput(`${adj}-${noun}-${num}`);
   };
 
+  const handleOpenRoom = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canOpenRoom) return;
+    router.push(`/control/${cleanRoom}`);
+  };
+
   const copyOverlayLink = async () => {
+    if (!canCopyLink) return;
     if (typeof window !== "undefined") {
       const url = `${window.location.origin}/overlay/${cleanRoom}`;
       await navigator.clipboard.writeText(url);
@@ -263,69 +358,182 @@ export default function HomePage() {
           </p>
 
           {/* Primary Interactive Room Launcher Card */}
-          <div className="max-w-xl mx-auto lux-card featured p-6 sm:p-7 text-left reveal visible">
-            <div className="flex items-center justify-between mb-3">
-              <span
-                className="text-[11px] uppercase tracking-widest font-semibold"
-                style={{ fontFamily: "var(--font-mono)", color: "var(--accent)" }}
+          <div
+            id="sala"
+            className="max-w-xl mx-auto lux-card featured p-6 sm:p-7 text-left reveal visible scroll-mt-24"
+          >
+            <form onSubmit={handleOpenRoom}>
+              <label
+                htmlFor="room-name-input"
+                className="block text-sm font-medium mb-3"
+                style={{ color: "var(--text-primary)" }}
               >
-                [Sala de Transmisión]
-              </span>
-            </div>
+                Ingresa un nombre de sala
+              </label>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-4">
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  value={roomInput}
-                  onChange={(e) => setRoomInput(e.target.value)}
-                  placeholder="nombre-de-tu-sala"
-                  className="w-full rounded-[10px] px-4 py-3 text-sm focus:outline-none transition-all"
-                  style={{
-                    fontFamily: "var(--font-mono)",
-                    backgroundColor: "var(--bg-base)",
-                    border: "1px solid var(--border-medium)",
-                    color: "var(--text-primary)",
-                  }}
-                />
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-2.5">
+                <div className="relative flex-1">
+                  <input
+                    id="room-name-input"
+                    type="text"
+                    value={roomInput}
+                    onChange={(e) => setRoomInput(e.target.value)}
+                    placeholder="Ej: mi-canal"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="w-full rounded-[10px] px-4 py-3 text-sm focus:outline-none transition-all"
+                    style={{
+                      fontFamily: "var(--font-mono)",
+                      backgroundColor: "var(--bg-base)",
+                      border: `1px solid ${
+                        isVerifiedMatch && roomStatus === "available"
+                          ? "rgba(61, 158, 92, 0.55)"
+                          : roomStatus === "taken" || roomStatus === "error"
+                          ? "rgba(200, 56, 90, 0.55)"
+                          : roomStatus === "reserved"
+                          ? "var(--border-accent)"
+                          : "var(--border-medium)"
+                      }`,
+                      color: "var(--text-primary)",
+                    }}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={generateRandomRoom}
+                  className="btn btn-secondary btn-sm justify-center"
+                  title="Generar nombre aleatorio"
+                >
+                  <Shuffle className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
+                  <span>Aleatorio</span>
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={generateRandomRoom}
-                className="btn btn-secondary btn-sm justify-center"
-                title="Generar nombre aleatorio"
-              >
-                <Shuffle className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-                <span>Aleatorio</span>
-              </button>
-            </div>
+              {roomStatus !== "idle" && (
+                <div className="flex items-start gap-2 text-xs mb-4 min-h-[18px]">
+                  {roomStatus === "checking" && (
+                    <>
+                      <Loader2
+                        className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 animate-spin"
+                        style={{ color: "var(--text-muted)" }}
+                      />
+                      <span style={{ color: "var(--text-muted)" }}>
+                        Verificando disponibilidad...
+                      </span>
+                    </>
+                  )}
+                  {roomStatus === "available" && isVerifiedMatch && (
+                    <>
+                      <CheckCircle2
+                        className="w-3.5 h-3.5 mt-0.5 flex-shrink-0"
+                        style={{ color: "var(--success)" }}
+                      />
+                      <span style={{ color: "var(--success)" }}>
+                        Nombre disponible para crear tu sala
+                      </span>
+                    </>
+                  )}
+                  {roomStatus === "taken" && isVerifiedMatch && (
+                    <>
+                      <AlertCircle
+                        className="w-3.5 h-3.5 mt-0.5 flex-shrink-0"
+                        style={{ color: "var(--danger)" }}
+                      />
+                      <span style={{ color: "var(--danger)" }}>
+                        Esta sala ya existe. Elige otro nombre o ingresa si es tuya.
+                      </span>
+                    </>
+                  )}
+                  {roomStatus === "reserved" && (
+                    <>
+                      <AlertCircle
+                        className="w-3.5 h-3.5 mt-0.5 flex-shrink-0"
+                        style={{ color: "var(--accent-bright)" }}
+                      />
+                      <span style={{ color: "var(--accent-bright)" }}>
+                        «demo» está reservada para pruebas. Usa Demo en Vivo o elige otro nombre.
+                      </span>
+                    </>
+                  )}
+                  {roomStatus === "invalid" && (
+                    <>
+                      <AlertCircle
+                        className="w-3.5 h-3.5 mt-0.5 flex-shrink-0"
+                        style={{ color: "var(--text-muted)" }}
+                      />
+                      <span style={{ color: "var(--text-muted)" }}>
+                        Usa al menos 2 letras o números.
+                      </span>
+                    </>
+                  )}
+                  {roomStatus === "error" && (
+                    <>
+                      <AlertCircle
+                        className="w-3.5 h-3.5 mt-0.5 flex-shrink-0"
+                        style={{ color: "var(--danger)" }}
+                      />
+                      <span style={{ color: "var(--danger)" }}>
+                        No se pudo verificar el nombre.
+                        <button
+                          type="button"
+                          onClick={() => setCheckTrigger((n) => n + 1)}
+                          className="underline ml-1 hover:opacity-80"
+                        >
+                          Reintentar
+                        </button>
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
 
-            {/* Action buttons following Rule 3 */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Link href={`/control/${cleanRoom}`} className="btn btn-primary w-full">
-                <span>Abrir Panel de Control</span>
-                <ArrowRight className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
-              </Link>
-
-              <button
-                type="button"
-                onClick={copyOverlayLink}
-                className="btn btn-secondary w-full"
+              {/* Action buttons following Rule 3 */}
+              <div
+                className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${
+                  roomStatus === "idle" ? "mt-4" : ""
+                }`}
               >
-                {copiedOverlay ? (
-                  <>
-                    <Check className="w-4 h-4" style={{ color: "var(--success)" }} />
-                    <span style={{ color: "var(--success)" }}>Enlace OBS Copiado</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" style={{ color: "var(--text-body)" }} />
-                    <span>Copiar Link para OBS</span>
-                  </>
-                )}
-              </button>
-            </div>
+                <button
+                  type="submit"
+                  disabled={!canOpenRoom}
+                  className="btn btn-primary w-full disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <span>
+                    {roomStatus === "checking"
+                      ? "Verificando..."
+                      : roomStatus === "available" && isVerifiedMatch
+                      ? "Crear y Abrir Sala"
+                      : roomStatus === "taken" && isVerifiedMatch
+                      ? "Ingresar a Sala Existente"
+                      : "Abrir Panel de Control"}
+                  </span>
+                  <ArrowRight
+                    className="w-4 h-4"
+                    style={{ color: "var(--accent-bright)" }}
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={copyOverlayLink}
+                  disabled={!canCopyLink}
+                  className="btn btn-secondary w-full disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  {copiedOverlay ? (
+                    <>
+                      <Check className="w-4 h-4" style={{ color: "var(--success)" }} />
+                      <span style={{ color: "var(--success)" }}>Enlace OBS Copiado</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" style={{ color: "var(--text-body)" }} />
+                      <span>Copiar Link para OBS</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       </section>
@@ -740,9 +948,15 @@ export default function HomePage() {
               <span>Probar Demo en Vivo</span>
               <ArrowRight className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
             </Link>
-            <Link href={`/control/${cleanRoom}`} className="btn btn-secondary">
-              <span>Ir a mi sala ({cleanRoom})</span>
-            </Link>
+            {canOpenRoom ? (
+              <Link href={`/control/${cleanRoom}`} className="btn btn-secondary">
+                <span>Ir a mi sala ({cleanRoom})</span>
+              </Link>
+            ) : (
+              <a href="#sala" className="btn btn-secondary">
+                <span>Crear una sala</span>
+              </a>
+            )}
           </div>
         </div>
       </section>
