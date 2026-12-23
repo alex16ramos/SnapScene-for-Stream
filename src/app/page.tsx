@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   ChevronDown,
   Shuffle,
-  Sparkles,
   Layers,
   Globe,
   Volume2,
@@ -21,7 +20,7 @@ import {
 } from "lucide-react";
 import { sanitizeRoomName } from "@/lib/utils";
 
-const CYCLING_WORDS = ["al instante.", "sin cortes.", "a tu ritmo."];
+const CYCLING_WORDS = ["al instante", "sin cortes", "a tu ritmo"];
 
 const FAQ_ITEMS = [
   {
@@ -155,8 +154,8 @@ export default function HomePage() {
     { icon: Layers, label: "CAPAS TRANSPARENTES" },
     { icon: Globe, label: "CAPTURA DE FUENTE" },
     { icon: Type, label: "TEXTOS EN VIVO" },
-    { icon: PenTool, label: "PIZARRA SOBRE DIRECTO" },
-    { icon: Volume2, label: "BOTONERA MULTISONIDO" },
+    { icon: PenTool, label: "PIZARRA" },
+    { icon: Volume2, label: "BOTONERA DE SONIDOS" },
   ];
 
   return (
@@ -240,12 +239,6 @@ export default function HomePage() {
         <div className="hero-orb" />
 
         <div className="relative z-10 max-w-5xl mx-auto text-center">
-          {/* Hero Badge Pill */}
-          <div className="hero-badge reveal visible">
-            <Sparkles className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-            <span>Estudio de Overlays en Tiempo Real para OBS</span>
-          </div>
-
           {/* Rule 2: Color contrast headline (same bold weight, muted vs bright + cycling highlight) */}
           <h1 className="display-headline max-w-4xl mx-auto mb-6 reveal visible">
             <span className="hl-muted">Dirige tu directo</span>
@@ -280,23 +273,16 @@ export default function HomePage() {
               >
                 [Sala de Transmisión]
               </span>
-              <span className="arch-meta">1920×1080 // ALPHA // CONTROL REMOTO</span>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-4">
               <div className="relative flex-1">
-                <span
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs select-none"
-                  style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}
-                >
-                  /control/
-                </span>
                 <input
                   type="text"
                   value={roomInput}
                   onChange={(e) => setRoomInput(e.target.value)}
                   placeholder="nombre-de-tu-sala"
-                  className="w-full rounded-[10px] pl-24 pr-4 py-3 text-sm focus:outline-none transition-all"
+                  className="w-full rounded-[10px] px-4 py-3 text-sm focus:outline-none transition-all"
                   style={{
                     fontFamily: "var(--font-mono)",
                     backgroundColor: "var(--bg-base)",
@@ -405,7 +391,6 @@ export default function HomePage() {
       {/* Rule 5: Feature Cards (large 220px illustration panel + text below) */}
       <section id="capacidades" className="py-24 px-5 sm:px-8 max-w-6xl mx-auto w-full relative z-10">
         <div className="mb-12 reveal">
-          <span className="section-label">[Capacidades]</span>
           <h2
             className="font-bold tracking-tight"
             style={{ fontSize: "var(--text-h2)", lineHeight: "1.12" }}
@@ -481,7 +466,6 @@ export default function HomePage() {
               </svg>
             </div>
             <div className="p-6">
-              <div className="arch-meta mb-2">LIENZO NATIVO // ESCALA 1:1 // TRANSPARENCIA</div>
               <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
                 Escenario Libre 16:9
               </h3>
@@ -522,7 +506,6 @@ export default function HomePage() {
               </svg>
             </div>
             <div className="p-6">
-              <div className="arch-meta mb-2">URL EXTERNA // POSICIÓN DINÁMICA // SIN ESCENAS</div>
               <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
                 Captura de Fuente
               </h3>
@@ -568,7 +551,6 @@ export default function HomePage() {
               </svg>
             </div>
             <div className="p-6">
-              <div className="arch-meta mb-2">AUDIO MULTISONIDO // TRAZO VECTORIAL // 16 COLORES</div>
               <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
                 Sonidos &amp; Dibujo en Vivo
               </h3>
@@ -584,7 +566,6 @@ export default function HomePage() {
       <section className="py-20 px-5 sm:px-8 max-w-6xl mx-auto w-full relative z-10">
         <div className="lux-card p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center reveal">
           <div className="lg:col-span-6 space-y-4">
-            <span className="section-label">[Rendimiento]</span>
             <h2
               className="font-bold tracking-tight"
               style={{ fontSize: "var(--text-h2)", lineHeight: "1.1" }}
@@ -661,7 +642,6 @@ export default function HomePage() {
       {/* Rule 6: Architecture / Workflow 2x2 Grid with Monospace Metadata */}
       <section id="flujo" className="py-20 px-5 sm:px-8 max-w-6xl mx-auto w-full relative z-10">
         <div className="mb-12 reveal">
-          <span className="section-label">[Flujo de Estudio]</span>
           <h2
             className="font-bold tracking-tight"
             style={{ fontSize: "var(--text-h2)", lineHeight: "1.12" }}
@@ -673,7 +653,6 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="lux-card p-6 sm:p-7 reveal">
-            <div className="arch-meta mb-3">01 // VISIBILIDAD PREVENTIVA // PRE-EDICIÓN</div>
             <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
               Ubica antes de mostrar
             </h3>
@@ -684,7 +663,6 @@ export default function HomePage() {
           </div>
 
           <div className="lux-card p-6 sm:p-7 reveal">
-            <div className="arch-meta mb-3">02 // MULTI-MODERACIÓN // SALA PROTEGIDA</div>
             <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
               Colaboración segura con moderadores
             </h3>
@@ -695,7 +673,6 @@ export default function HomePage() {
           </div>
 
           <div className="lux-card p-6 sm:p-7 reveal">
-            <div className="arch-meta mb-3">03 // PRESETS DE POSICIÓN // TRANSICIÓN FLUIDA</div>
             <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
               Cambia de escena sin cambiar escena
             </h3>
@@ -706,7 +683,6 @@ export default function HomePage() {
           </div>
 
           <div className="lux-card p-6 sm:p-7 reveal">
-            <div className="arch-meta mb-3">04 // CONTROL DE EMERGENCIA // LIMPIAR TODO</div>
             <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
               Botón de pánico instantáneo
             </h3>
@@ -721,7 +697,6 @@ export default function HomePage() {
       {/* FAQ Section */}
       <section id="faq" className="py-16 px-5 sm:px-8 max-w-4xl mx-auto w-full relative z-10">
         <div className="mb-10 reveal text-center">
-          <span className="section-label">[Preguntas Frecuentes]</span>
           <h2
             className="font-bold tracking-tight"
             style={{ fontSize: "var(--text-h2)", lineHeight: "1.12" }}
@@ -794,52 +769,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* Rule 9: Footer inside rounded elevated panel */}
-      <footer className="footer-wrapper relative z-10">
-        <div className="footer-panel max-w-6xl mx-auto">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8"
-            style={{ borderBottom: "1px solid var(--border-subtle)" }}
-          >
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2.5">
-                <Radio className="w-4 h-4" style={{ color: "var(--accent)" }} />
-                <span className="font-bold text-sm" style={{ color: "var(--text-primary)" }}>
-                  SnapScene for Stream
-                </span>
-              </div>
-              <p className="text-xs max-w-md" style={{ color: "var(--text-body)" }}>
-                Overlays en tiempo real, capturas de fuente, textos, dibujo y sonido sincronizados
-                para OBS Studio.
-              </p>
-            </div>
-
-            <div
-              className="inline-flex items-center space-x-2 px-3.5 py-2 rounded-full text-xs"
-              style={{
-                backgroundColor: "rgba(61, 158, 92, 0.08)",
-                border: "1px solid rgba(61, 158, 92, 0.25)",
-                fontFamily: "var(--font-mono)",
-                color: "var(--success)",
-              }}
-            >
-              <span
-                className="w-2 h-2 rounded-full animate-pulse"
-                style={{ backgroundColor: "var(--success)" }}
-              />
-              <span>[TODOS LOS SISTEMAS OPERATIVOS]</span>
-            </div>
-          </div>
-
-          <div
-            className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs"
-            style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}
-          >
-            <span>SNAPSCENE STUDIO // OVERLAYS EN VIVO 1920×1080</span>
-            <span>TRANSPARENTE PARA OBS BROWSER SOURCE</span>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

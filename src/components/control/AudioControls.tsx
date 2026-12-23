@@ -327,7 +327,7 @@ export function AudioControls({
           </div>
           <div>
             <h3 className="text-sm font-bold tracking-wide" style={{ color: "var(--text-primary)" }}>
-              Botonera Multisonido
+              Botonera de Sonidos
             </h3>
           </div>
         </div>
