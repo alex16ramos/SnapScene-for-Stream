@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Lock, ShieldAlert, Eye, EyeOff, ArrowRight, Sparkles, CheckCircle2 } from "lucide-react";
+import { Lock, ShieldAlert, Eye, EyeOff, ArrowRight, Sparkles } from "lucide-react";
 
 interface PasswordGateProps {
   room: string;
@@ -144,16 +144,6 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-
-            {isCreatingRoom && (
-              <p
-                className="text-[11px] mt-2 flex items-center space-x-1.5"
-                style={{ color: "var(--success)" }}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
-                <span>Admite letras, números y símbolos de cualquier longitud.</span>
-              </p>
-            )}
           </div>
 
           <button
@@ -167,7 +157,7 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
                   ? "Creando sala..."
                   : "Verificando..."
                 : isCreatingRoom
-                ? "Crear Sala y Desbloquear"
+                ? "Crear Sala"
                 : "Desbloquear Panel"}
             </span>
             <ArrowRight className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
