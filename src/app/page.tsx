@@ -20,6 +20,9 @@ import {
   Loader2,
 } from "lucide-react";
 import { sanitizeRoomName } from "@/lib/utils";
+import { useI18n } from "@/components/AppProviders";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { LOCALE_OPTIONS } from "@/lib/i18n";
 
 type RoomCheckStatus =
   | "idle"
@@ -30,29 +33,9 @@ type RoomCheckStatus =
   | "reserved"
   | "error";
 
-const CYCLING_WORDS = ["al instante", "sin cortes", "a tu ritmo"];
-
-const FAQ_ITEMS = [
-  {
-    q: "¿Cómo conecto SnapScene con OBS Studio?",
-    a: "Solo creas una sala, copias el enlace de overlay y lo añades en OBS como una única Fuente de Navegador a 1920×1080. Desde ese momento controlas todo desde la web sin volver a tocar las escenas de OBS.",
-  },
-  {
-    q: "¿Mis moderadores pueden gestionar la pantalla a distancia?",
-    a: "Sí. Al compartir el enlace de control y la contraseña de la sala, tu equipo de moderación puede mover imágenes, escribir textos, dibujar o activar sonidos en tiempo real desde cualquier lugar.",
-  },
-  {
-    q: "¿Qué puedo añadir en Captura de Fuente?",
-    a: "Cualquier fuente web externa mediante URL: chats en vivo, alertas, contadores, metas o relojes. Puedes ubicarla libremente en el lienzo, cambiar su tamaño y alternar su visibilidad con un clic.",
-  },
-  {
-    q: "¿El fondo es completamente transparente en la transmisión?",
-    a: "Sí. El enlace para OBS se renderiza sobre un lienzo limpio de 1920×1080 con transparencia real, sin barras de desplazamiento ni elementos de interfaz visibles.",
-  },
-];
-
 export default function HomePage() {
   const router = useRouter();
+  const { locale, setLocale, t } = useI18n();
   const [roomInput, setRoomInput] = useState("");
   const [roomStatus, setRoomStatus] = useState<RoomCheckStatus>("idle");
   const [checkedRoom, setCheckedRoom] = useState<string>("");
@@ -150,14 +133,14 @@ export default function HomePage() {
     const interval = setInterval(() => {
       setWordAnimPhase("out");
       setTimeout(() => {
-        setWordIdx((prev) => (prev + 1) % CYCLING_WORDS.length);
+        setWordIdx((prev) => (prev + 1) % t.home.hero.cyclingWords.length);
         setWordAnimPhase("in");
       }, 300);
     }, 2800);
     return () => clearInterval(interval);
-  }, []);
+  }, [t.home.hero.cyclingWords.length]);
 
-  // Scroll reveal + countup animations
+  // Scroll reveal + numeric countup animations (suffix stays React-managed for instant i18n)
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -193,14 +176,13 @@ export default function HomePage() {
           if (!entry.isIntersecting) return;
           const el = entry.target as HTMLElement;
           const target = parseFloat(el.dataset.countup || "0");
-          const suffix = el.dataset.suffix || "";
           const start = performance.now();
           const tick = (now: number) => {
             const p = Math.min((now - start) / 1600, 1);
             const ease = 1 - Math.pow(1 - p, 3);
-            el.textContent = `${Math.floor(ease * target)}${suffix}`;
+            el.textContent = String(Math.floor(ease * target));
             if (p < 1) requestAnimationFrame(tick);
-            else el.textContent = `${target}${suffix}`;
+            else el.textContent = String(target);
           };
           requestAnimationFrame(tick);
           countObs.unobserve(el);
@@ -241,13 +223,18 @@ export default function HomePage() {
     }
   };
 
-  const marqueeItems = [
-    { icon: Monitor, label: "OBS BROWSER 1920×1080" },
-    { icon: Layers, label: "CAPAS TRANSPARENTES" },
-    { icon: Globe, label: "CAPTURA DE FUENTE" },
-    { icon: Type, label: "TEXTOS EN VIVO" },
-    { icon: PenTool, label: "PIZARRA" },
-    { icon: Volume2, label: "BOTONERA DE SONIDOS" },
+  const marqueeIcons = [Monitor, Layers, Globe, Type, PenTool, Volume2];
+  const marqueeItems = t.home.marquee.map((label, idx) => ({
+    icon: marqueeIcons[idx] || Monitor,
+    label,
+  }));
+
+  const statNumbers = [1080, 5, 100, 1];
+  const statColors = [
+    "var(--accent-bright)",
+    "var(--text-primary)",
+    "var(--text-primary)",
+    "var(--success)",
   ];
 
   return (
@@ -256,18 +243,19 @@ export default function HomePage() {
       className="min-h-screen flex flex-col justify-between relative overflow-x-hidden"
       style={{ backgroundColor: "var(--bg-base)", color: "var(--text-primary)" }}
     >
-      {/* Rule 10: Fixed Navigation (transparent -> blur on scroll) */}
+      {/* Fixed Navigation (transparent -> blur on scroll) */}
       <nav className={`lux-nav ${isScrolled ? "scrolled" : ""}`}>
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between relative">
           <Link href="/" className="flex items-center space-x-3 group">
             <div
               className="w-10 h-10 p-1 rounded-[10px] overflow-hidden flex items-center justify-center transition-transform group-hover:scale-105"
               style={{
-                background: "var(--bg-card)",
+                background: "#161412",
                 border: "1px solid var(--border-accent)",
                 boxShadow: "0 0 18px rgba(212, 160, 60, 0.20)",
               }}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo.png"
                 alt="SnapScene"
@@ -298,7 +286,7 @@ export default function HomePage() {
               onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-body)")}
             >
-              Capacidades
+              {t.home.nav.capabilities}
             </a>
             <a
               href="#flujo"
@@ -307,7 +295,7 @@ export default function HomePage() {
               onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-body)")}
             >
-              Flujo
+              {t.home.nav.workflow}
             </a>
             <a
               href="#faq"
@@ -316,30 +304,29 @@ export default function HomePage() {
               onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-body)")}
             >
-              Preguntas
+              {t.home.nav.faq}
             </a>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2.5">
             <Link href="/control/demo" className="btn btn-primary btn-sm">
-              <span>Demo en Vivo</span>
+              <span>{t.home.nav.liveDemo}</span>
               <ArrowRight className="w-3.5 h-3.5" style={{ color: "var(--accent-bright)" }} />
             </Link>
+            <ThemeToggle />
           </div>
         </div>
       </nav>
 
-      {/* Hero Section (Rule 2, Rule 3, Rule 7) */}
+      {/* Hero Section */}
       <section className="relative pt-32 pb-20 px-5 sm:px-8 overflow-hidden">
-        {/* Rule 7: Single elliptical bottom-center amber orb */}
         <div className="hero-orb" />
 
         <div className="relative z-10 max-w-5xl mx-auto text-center">
-          {/* Rule 2: Color contrast headline (same bold weight, muted vs bright + cycling highlight) */}
           <h1 className="display-headline max-w-4xl mx-auto mb-6 reveal visible">
-            <span className="hl-muted">Dirige tu directo</span>
+            <span className="hl-muted">{t.home.hero.line1}</span>
             <br />
-            <span className="hl-muted">desde la web </span>
+            <span className="hl-muted">{t.home.hero.line2Prefix} </span>
             <span
               className="hl-bright hl-highlight inline-block"
               style={{
@@ -348,7 +335,7 @@ export default function HomePage() {
                 transition: "opacity 280ms ease, transform 280ms ease",
               }}
             >
-              {CYCLING_WORDS[wordIdx]}
+              {t.home.hero.cyclingWords[wordIdx % t.home.hero.cyclingWords.length]}
             </span>
           </h1>
 
@@ -356,8 +343,7 @@ export default function HomePage() {
             className="text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-10 reveal visible"
             style={{ color: "var(--text-body)" }}
           >
-            Un solo enlace para gestionar imágenes, GIFs, cuadros de texto, capturas de fuente,
-            una pizarra y sonidos.
+            {t.home.hero.subtitle}
           </p>
 
           {/* Primary Interactive Room Launcher Card */}
@@ -371,7 +357,7 @@ export default function HomePage() {
                 className="block text-sm font-medium mb-3"
                 style={{ color: "var(--text-primary)" }}
               >
-                Ingresa un nombre de sala
+                {t.home.launcher.label}
               </label>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-2.5">
@@ -381,7 +367,7 @@ export default function HomePage() {
                     type="text"
                     value={roomInput}
                     onChange={(e) => setRoomInput(e.target.value)}
-                    placeholder="Ej: mi-canal"
+                    placeholder={t.home.launcher.placeholder}
                     autoComplete="off"
                     spellCheck={false}
                     className="w-full rounded-[10px] px-4 py-3 text-sm focus:outline-none transition-all"
@@ -406,10 +392,10 @@ export default function HomePage() {
                   type="button"
                   onClick={generateRandomRoom}
                   className="btn btn-secondary btn-sm justify-center"
-                  title="Generar nombre aleatorio"
+                  title={t.home.launcher.randomTitle}
                 >
                   <Shuffle className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-                  <span>Aleatorio</span>
+                  <span>{t.home.launcher.randomButton}</span>
                 </button>
               </div>
 
@@ -422,7 +408,7 @@ export default function HomePage() {
                         style={{ color: "var(--text-muted)" }}
                       />
                       <span style={{ color: "var(--text-muted)" }}>
-                        Verificando disponibilidad...
+                        {t.home.launcher.checking}
                       </span>
                     </>
                   )}
@@ -433,7 +419,7 @@ export default function HomePage() {
                         style={{ color: "var(--success)" }}
                       />
                       <span style={{ color: "var(--success)" }}>
-                        Nombre disponible para crear tu sala
+                        {t.home.launcher.available}
                       </span>
                     </>
                   )}
@@ -444,7 +430,7 @@ export default function HomePage() {
                         style={{ color: "var(--danger)" }}
                       />
                       <span style={{ color: "var(--danger)" }}>
-                        Esta sala ya existe. Elige otro nombre o ingresa si es tuya.
+                        {t.home.launcher.taken}
                       </span>
                     </>
                   )}
@@ -455,7 +441,7 @@ export default function HomePage() {
                         style={{ color: "var(--accent-bright)" }}
                       />
                       <span style={{ color: "var(--accent-bright)" }}>
-                        «demo» está reservada para pruebas. Usa Demo en Vivo o elige otro nombre.
+                        {t.home.launcher.reserved}
                       </span>
                     </>
                   )}
@@ -466,7 +452,7 @@ export default function HomePage() {
                         style={{ color: "var(--text-muted)" }}
                       />
                       <span style={{ color: "var(--text-muted)" }}>
-                        Usa al menos 2 letras o números.
+                        {t.home.launcher.invalid}
                       </span>
                     </>
                   )}
@@ -477,13 +463,13 @@ export default function HomePage() {
                         style={{ color: "var(--danger)" }}
                       />
                       <span style={{ color: "var(--danger)" }}>
-                        No se pudo verificar el nombre.
+                        {t.home.launcher.error}
                         <button
                           type="button"
                           onClick={() => setCheckTrigger((n) => n + 1)}
                           className="underline ml-1 hover:opacity-80"
                         >
-                          Reintentar
+                          {t.home.launcher.retry}
                         </button>
                       </span>
                     </>
@@ -491,7 +477,6 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Action buttons following Rule 3 */}
               <div
                 className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${
                   roomStatus === "idle" ? "mt-4" : ""
@@ -504,12 +489,12 @@ export default function HomePage() {
                 >
                   <span>
                     {roomStatus === "checking"
-                      ? "Verificando..."
+                      ? t.home.launcher.btnChecking
                       : roomStatus === "available" && isVerifiedMatch
-                      ? "Crear y Abrir Sala"
+                      ? t.home.launcher.btnCreateOpen
                       : roomStatus === "taken" && isVerifiedMatch
-                      ? "Ingresar a Sala Existente"
-                      : "Abrir Panel de Control"}
+                      ? t.home.launcher.btnEnterExisting
+                      : t.home.launcher.btnOpenPanel}
                   </span>
                   <ArrowRight
                     className="w-4 h-4"
@@ -526,12 +511,14 @@ export default function HomePage() {
                   {copiedOverlay ? (
                     <>
                       <Check className="w-4 h-4" style={{ color: "var(--success)" }} />
-                      <span style={{ color: "var(--success)" }}>Enlace OBS Copiado</span>
+                      <span style={{ color: "var(--success)" }}>
+                        {t.home.launcher.btnCopiedObs}
+                      </span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-4 h-4" style={{ color: "var(--text-body)" }} />
-                      <span>Copiar Link para OBS</span>
+                      <span>{t.home.launcher.btnCopyObs}</span>
                     </>
                   )}
                 </button>
@@ -541,7 +528,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Step 4: Infinite Logo / Capability Marquee */}
+      {/* Infinite Capability Marquee */}
       <div
         className="py-6 relative z-10"
         style={{
@@ -578,15 +565,18 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Rule 5: Feature Cards (large 220px illustration panel + text below) */}
-      <section id="capacidades" className="py-24 px-5 sm:px-8 max-w-6xl mx-auto w-full relative z-10">
+      {/* Feature Cards */}
+      <section
+        id="capacidades"
+        className="py-24 px-5 sm:px-8 max-w-6xl mx-auto w-full relative z-10"
+      >
         <div className="mb-12 reveal">
           <h2
             className="font-bold tracking-tight"
             style={{ fontSize: "var(--text-h2)", lineHeight: "1.12" }}
           >
-            <span className="hl-muted">Todo tu escenario, </span>
-            <span className="hl-bright">bajo un único control.</span>
+            <span className="hl-muted">{t.home.capabilities.titleMuted} </span>
+            <span className="hl-bright">{t.home.capabilities.titleBright}</span>
           </h2>
         </div>
 
@@ -596,16 +586,15 @@ export default function HomePage() {
             <div
               className="h-52 relative flex items-center justify-center p-6 overflow-hidden"
               style={{
-                backgroundColor: "#0e0c0a",
+                backgroundColor: "var(--illustration-bg)",
                 borderBottom: "1px solid var(--border-subtle)",
               }}
             >
-              {/* Bespoke Dark Luxury Stage Illustration */}
               <svg viewBox="0 0 280 160" className="w-full h-full">
                 <defs>
                   <linearGradient id="goldGlow1" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#e8b84e" stopOpacity="0.6" />
-                    <stop offset="100%" stopColor="#d4a03c" stopOpacity="0.1" />
+                    <stop offset="0%" stopColor="var(--accent-bright)" stopOpacity="0.45" />
+                    <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.10" />
                   </linearGradient>
                 </defs>
                 <rect
@@ -614,12 +603,27 @@ export default function HomePage() {
                   width="240"
                   height="128"
                   rx="8"
-                  fill="#141210"
-                  stroke="rgba(255,248,230,0.12)"
+                  style={{ fill: "var(--bg-card)", stroke: "var(--border-medium)" }}
                   strokeWidth="1"
                 />
-                <line x1="140" y1="16" x2="140" y2="144" stroke="rgba(212,160,60,0.15)" strokeDasharray="3 3" />
-                <line x1="20" y1="80" x2="260" y2="80" stroke="rgba(212,160,60,0.15)" strokeDasharray="3 3" />
+                <line
+                  x1="140"
+                  y1="16"
+                  x2="140"
+                  y2="144"
+                  style={{ stroke: "var(--accent)" }}
+                  strokeOpacity="0.22"
+                  strokeDasharray="3 3"
+                />
+                <line
+                  x1="20"
+                  y1="80"
+                  x2="260"
+                  y2="80"
+                  style={{ stroke: "var(--accent)" }}
+                  strokeOpacity="0.22"
+                  strokeDasharray="3 3"
+                />
                 <rect
                   x="55"
                   y="36"
@@ -627,27 +631,50 @@ export default function HomePage() {
                   height="64"
                   rx="6"
                   fill="url(#goldGlow1)"
-                  stroke="#d4a03c"
+                  style={{ stroke: "var(--accent)" }}
                   strokeWidth="1.5"
                 />
-                <circle cx="55" cy="36" r="3.5" fill="#f0ebe0" stroke="#d4a03c" />
-                <circle cx="165" cy="36" r="3.5" fill="#f0ebe0" stroke="#d4a03c" />
-                <circle cx="55" cy="100" r="3.5" fill="#f0ebe0" stroke="#d4a03c" />
-                <circle cx="165" cy="100" r="3.5" fill="#f0ebe0" stroke="#d4a03c" />
+                <circle
+                  cx="55"
+                  cy="36"
+                  r="3.5"
+                  style={{ fill: "var(--bg-card)", stroke: "var(--accent)" }}
+                  strokeWidth="1.5"
+                />
+                <circle
+                  cx="165"
+                  cy="36"
+                  r="3.5"
+                  style={{ fill: "var(--bg-card)", stroke: "var(--accent)" }}
+                  strokeWidth="1.5"
+                />
+                <circle
+                  cx="55"
+                  cy="100"
+                  r="3.5"
+                  style={{ fill: "var(--bg-card)", stroke: "var(--accent)" }}
+                  strokeWidth="1.5"
+                />
+                <circle
+                  cx="165"
+                  cy="100"
+                  r="3.5"
+                  style={{ fill: "var(--bg-card)", stroke: "var(--accent)" }}
+                  strokeWidth="1.5"
+                />
                 <rect
                   x="150"
                   y="88"
                   width="88"
                   height="36"
                   rx="6"
-                  fill="#1c1915"
-                  stroke="rgba(255,248,230,0.2)"
+                  style={{ fill: "var(--bg-surface)", stroke: "var(--border-medium)" }}
                 />
                 <text
                   x="194"
                   y="110"
                   textAnchor="middle"
-                  fill="#f0ebe0"
+                  style={{ fill: "var(--text-primary)" }}
                   fontSize="10"
                   fontFamily="monospace"
                 >
@@ -657,10 +684,10 @@ export default function HomePage() {
             </div>
             <div className="p-6">
               <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
-                Escenario Libre 16:9
+                {t.home.capabilities.cards[0].title}
               </h3>
               <p className="text-sm leading-relaxed" style={{ color: "var(--text-body)" }}>
-                Arrastra imágenes, GIFs animados y textos con tiradores de precisión en un lienzo idéntico a tu transmisión en vivo.
+                {t.home.capabilities.cards[0].desc}
               </p>
             </div>
           </div>
@@ -670,7 +697,7 @@ export default function HomePage() {
             <div
               className="h-52 relative flex items-center justify-center p-6 overflow-hidden"
               style={{
-                backgroundColor: "#0e0c0a",
+                backgroundColor: "var(--illustration-bg)",
                 borderBottom: "1px solid var(--border-subtle)",
               }}
             >
@@ -681,26 +708,79 @@ export default function HomePage() {
                   width="228"
                   height="120"
                   rx="10"
-                  fill="#141210"
-                  stroke="rgba(255,248,230,0.12)"
+                  style={{ fill: "var(--bg-card)", stroke: "var(--border-medium)" }}
                 />
-                <rect x="38" y="32" width="142" height="12" rx="6" fill="rgba(212,160,60,0.18)" />
-                <circle cx="222" cy="38" r="4" fill="#3d9e5c" />
-                <rect x="38" y="56" width="204" height="22" rx="5" fill="#1b1814" stroke="rgba(255,248,230,0.08)" />
-                <rect x="46" y="64" width="60" height="6" rx="3" fill="#d4a03c" />
-                <rect x="114" y="64" width="104" height="6" rx="3" fill="#5a544a" />
-                <rect x="38" y="84" width="204" height="22" rx="5" fill="#1b1814" stroke="rgba(255,248,230,0.08)" />
-                <rect x="46" y="92" width="44" height="6" rx="3" fill="#e8b84e" />
-                <rect x="98" y="92" width="128" height="6" rx="3" fill="#5a544a" />
-                <rect x="38" y="112" width="154" height="18" rx="5" fill="rgba(212,160,60,0.12)" stroke="rgba(212,160,60,0.4)" />
+                <rect
+                  x="38"
+                  y="32"
+                  width="142"
+                  height="12"
+                  rx="6"
+                  style={{ fill: "var(--accent)" }}
+                  fillOpacity="0.22"
+                />
+                <circle cx="222" cy="38" r="4" style={{ fill: "var(--success)" }} />
+                <rect
+                  x="38"
+                  y="56"
+                  width="204"
+                  height="22"
+                  rx="5"
+                  style={{ fill: "var(--bg-surface)", stroke: "var(--border-subtle)" }}
+                />
+                <rect x="46" y="64" width="60" height="6" rx="3" style={{ fill: "var(--accent)" }} />
+                <rect
+                  x="114"
+                  y="64"
+                  width="104"
+                  height="6"
+                  rx="3"
+                  style={{ fill: "var(--text-muted)" }}
+                  fillOpacity="0.5"
+                />
+                <rect
+                  x="38"
+                  y="84"
+                  width="204"
+                  height="22"
+                  rx="5"
+                  style={{ fill: "var(--bg-surface)", stroke: "var(--border-subtle)" }}
+                />
+                <rect
+                  x="46"
+                  y="92"
+                  width="44"
+                  height="6"
+                  rx="3"
+                  style={{ fill: "var(--accent-bright)" }}
+                />
+                <rect
+                  x="98"
+                  y="92"
+                  width="128"
+                  height="6"
+                  rx="3"
+                  style={{ fill: "var(--text-muted)" }}
+                  fillOpacity="0.5"
+                />
+                <rect
+                  x="38"
+                  y="112"
+                  width="154"
+                  height="18"
+                  rx="5"
+                  style={{ fill: "var(--accent)", stroke: "var(--accent)" }}
+                  fillOpacity="0.14"
+                  strokeOpacity="0.45"
+                />
               </svg>
             </div>
             <div className="p-6">
               <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
-                Captura de Fuente
+                {t.home.capabilities.cards[1].title}
               </h3>
               <p className="text-sm leading-relaxed" style={{ color: "var(--text-body)" }}>
-                Integra cualquier enlace externo dentro de tu overlay, reubícalo al pasar de charla a juego y regula tamaño o opacidad al vuelo.
+                {t.home.capabilities.cards[1].desc}
               </p>
             </div>
           </div>
@@ -710,16 +790,15 @@ export default function HomePage() {
             <div
               className="h-52 relative flex items-center justify-center p-6 overflow-hidden"
               style={{
-                backgroundColor: "#0e0c0a",
+                backgroundColor: "var(--illustration-bg)",
                 borderBottom: "1px solid var(--border-subtle)",
               }}
             >
               <svg viewBox="0 0 280 160" className="w-full h-full">
-                {/* Audio waveform + drawing stroke */}
                 <path
                   d="M 32 98 Q 74 36, 118 82 T 212 52 T 250 74"
                   fill="none"
-                  stroke="#d4a03c"
+                  style={{ stroke: "var(--accent)" }}
                   strokeWidth="3.5"
                   strokeLinecap="round"
                 />
@@ -734,7 +813,10 @@ export default function HomePage() {
                       width="8"
                       height={h}
                       rx="4"
-                      fill={idx % 2 === 0 ? "rgba(212,160,60,0.45)" : "rgba(240,235,224,0.22)"}
+                      style={{
+                        fill: idx % 2 === 0 ? "var(--accent)" : "var(--text-muted)",
+                      }}
+                      fillOpacity={idx % 2 === 0 ? 0.55 : 0.30}
                     />
                   );
                 })}
@@ -742,10 +824,10 @@ export default function HomePage() {
             </div>
             <div className="p-6">
               <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
-                Sonidos &amp; Dibujo en Vivo
+                {t.home.capabilities.cards[2].title}
               </h3>
               <p className="text-sm leading-relaxed" style={{ color: "var(--text-body)" }}>
-                Dispara efectos de audio desde tu botonera personal o traza y borra anotaciones sobre la pantalla mientras transmites.
+                {t.home.capabilities.cards[2].desc}
               </p>
             </div>
           </div>
@@ -760,127 +842,56 @@ export default function HomePage() {
               className="font-bold tracking-tight"
               style={{ fontSize: "var(--text-h2)", lineHeight: "1.1" }}
             >
-              <span className="hl-muted">Pensado para tu directo.</span>{" "}
-              <span className="hl-bright">Respuesta inmediata.</span>
+              <span className="hl-muted">{t.home.stats.titleMuted}</span>{" "}
+              <span className="hl-bright">{t.home.stats.titleBright}</span>
             </h2>
             <p className="text-sm sm:text-base leading-relaxed" style={{ color: "var(--text-body)" }}>
-              Cada elemento se sincroniza al instante entre tu panel de control, tus moderadores y
-              la fuente de navegador en OBS sin interrumpir tu partida ni recargar la escena.
+              {t.home.stats.desc}
             </p>
           </div>
 
           <div className="lg:col-span-6 grid grid-cols-2 gap-4">
-            <div className="lux-subcard p-5">
-              <div
-                className="text-3xl font-bold tracking-tight"
-                style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}
-                data-countup="1080"
-                data-suffix="p"
-              >
-                1080p
+            {t.home.stats.items.map((item, idx) => (
+              <div key={idx} className="lux-subcard p-5">
+                <div
+                  className="text-3xl font-bold tracking-tight"
+                  style={{ fontFamily: "var(--font-mono)", color: statColors[idx] }}
+                >
+                  <span data-countup={statNumbers[idx]}>{statNumbers[idx]}</span>
+                  <span>{item.suffix}</span>
+                </div>
+                <div className="text-xs mt-1.5" style={{ color: "var(--text-body)" }}>
+                  {item.desc}
+                </div>
               </div>
-              <div className="text-xs mt-1.5" style={{ color: "var(--text-body)" }}>
-                Lienzo Full HD 1920×1080 transparente y nítido
-              </div>
-            </div>
-
-            <div className="lux-subcard p-5">
-              <div
-                className="text-3xl font-bold tracking-tight"
-                style={{ fontFamily: "var(--font-mono)", color: "var(--text-primary)" }}
-                data-countup="5"
-                data-suffix=" Capas"
-              >
-                5 Capas
-              </div>
-              <div className="text-xs mt-1.5" style={{ color: "var(--text-body)" }}>
-                Simultáneas por categoría entre textos y fuentes
-              </div>
-            </div>
-
-            <div className="lux-subcard p-5">
-              <div
-                className="text-3xl font-bold tracking-tight"
-                style={{ fontFamily: "var(--font-mono)", color: "var(--text-primary)" }}
-                data-countup="100"
-                data-suffix="% Web"
-              >
-                100% Web
-              </div>
-              <div className="text-xs mt-1.5" style={{ color: "var(--text-body)" }}>
-                Controla todo desde el navegador, sin instalar programas ni plugins
-              </div>
-            </div>
-
-            <div className="lux-subcard p-5">
-              <div
-                className="text-3xl font-bold tracking-tight"
-                style={{ fontFamily: "var(--font-mono)", color: "var(--success)" }}
-                data-countup="1"
-                data-suffix=" Link"
-              >
-                1 Link
-              </div>
-              <div className="text-xs mt-1.5" style={{ color: "var(--text-body)" }}>
-                Única fuente de navegador requerida en OBS Studio
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Rule 6: Architecture / Workflow 2x2 Grid with Monospace Metadata */}
+      {/* Workflow 2x2 Grid */}
       <section id="flujo" className="py-20 px-5 sm:px-8 max-w-6xl mx-auto w-full relative z-10">
         <div className="mb-12 reveal">
           <h2
             className="font-bold tracking-tight"
             style={{ fontSize: "var(--text-h2)", lineHeight: "1.12" }}
           >
-            <span className="hl-muted">Preparar, ubicar y </span>
-            <span className="hl-bright">salir al aire.</span>
+            <span className="hl-muted">{t.home.workflow.titleMuted} </span>
+            <span className="hl-bright">{t.home.workflow.titleBright}</span>
           </h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="lux-card p-6 sm:p-7 reveal">
-            <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
-              Ubica antes de mostrar
-            </h3>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-body)" }}>
-              Las imágenes, textos y capturas de fuente nuevas comienzan ocultas en tu transmisión.
-              Ajústalas sobre el lienzo de vista previa y hazlas visibles recién cuando estén listas.
-            </p>
-          </div>
-
-          <div className="lux-card p-6 sm:p-7 reveal">
-            <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
-              Colaboración segura con moderadores
-            </h3>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-body)" }}>
-              Comparte la sala con tu equipo usando una contraseña propia. Visualiza en todo momento
-              cuántas personas están operando el panel contigo en tiempo real.
-            </p>
-          </div>
-
-          <div className="lux-card p-6 sm:p-7 reveal">
-            <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
-              Cambia de escena sin cambiar escena
-            </h3>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-body)" }}>
-              Mueve tus capturas de fuente de un modo charla ampliado a un rincón compacto de juego
-              con animaciones suaves desde el navegador.
-            </p>
-          </div>
-
-          <div className="lux-card p-6 sm:p-7 reveal">
-            <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
-              Botón de pánico instantáneo
-            </h3>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-body)" }}>
-              Silencia todos los efectos de audio y oculta cada elemento visual en el directo con
-              una sola pulsación si necesitas limpiar la pantalla al instante.
-            </p>
-          </div>
+          {t.home.workflow.cards.map((card, idx) => (
+            <div key={idx} className="lux-card p-6 sm:p-7 reveal">
+              <h3 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
+                {card.title}
+              </h3>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--text-body)" }}>
+                {card.desc}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -891,13 +902,13 @@ export default function HomePage() {
             className="font-bold tracking-tight"
             style={{ fontSize: "var(--text-h2)", lineHeight: "1.12" }}
           >
-            <span className="hl-muted">Respuestas claras </span>
-            <span className="hl-bright">antes de empezar.</span>
+            <span className="hl-muted">{t.home.faq.titleMuted} </span>
+            <span className="hl-bright">{t.home.faq.titleBright}</span>
           </h2>
         </div>
 
         <div className="space-y-3 reveal">
-          {FAQ_ITEMS.map((item, idx) => {
+          {t.home.faq.items.map((item, idx) => {
             const isOpen = openFaq === idx;
             return (
               <div key={idx} className="lux-card overflow-hidden">
@@ -913,8 +924,9 @@ export default function HomePage() {
                     {item.q}
                   </span>
                   <ChevronDown
-                    className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""
-                      }`}
+                    className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
                     style={{ color: "var(--accent)" }}
                   />
                 </button>
@@ -939,30 +951,81 @@ export default function HomePage() {
             className="font-bold tracking-tight mb-4"
             style={{ fontSize: "var(--text-h2)", lineHeight: "1.12" }}
           >
-            <span className="hl-muted">Prueba todo el panel </span>
-            <span className="hl-bright">sin configurar nada.</span>
+            <span className="hl-muted">{t.home.cta.titleMuted} </span>
+            <span className="hl-bright">{t.home.cta.titleBright}</span>
           </h2>
-          <p className="text-sm sm:text-base max-w-xl mx-auto mb-8" style={{ color: "var(--text-body)" }}>
-            Ingresa a la sala de demostración vacía, prueba mover elementos, dibujar y cargar sonidos
-            en tiempo real.
+          <p
+            className="text-sm sm:text-base max-w-xl mx-auto mb-8"
+            style={{ color: "var(--text-body)" }}
+          >
+            {t.home.cta.desc}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link href="/control/demo" className="btn btn-primary">
-              <span>Probar Demo en Vivo</span>
+              <span>{t.home.cta.tryDemo}</span>
               <ArrowRight className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
             </Link>
             {canOpenRoom ? (
               <Link href={`/control/${cleanRoom}`} className="btn btn-secondary">
-                <span>Ir a mi sala ({cleanRoom})</span>
+                <span>{t.home.cta.goToRoom(cleanRoom)}</span>
               </Link>
             ) : (
               <a href="#sala" className="btn btn-secondary">
-                <span>Crear una sala</span>
+                <span>{t.home.cta.createRoom}</span>
               </a>
             )}
           </div>
         </div>
       </section>
+
+      {/* Minimal Bottom Language Selector */}
+      <footer
+        className="w-full py-7 px-5 sm:px-8 relative z-10"
+        style={{
+          borderTop: "1px solid var(--border-subtle)",
+          backgroundColor: "var(--bg-surface)",
+        }}
+      >
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <div
+            className="flex items-center space-x-2 text-xs font-medium"
+            style={{ color: "var(--text-body)" }}
+          >
+            <Globe className="w-4 h-4" style={{ color: "var(--accent)" }} />
+            <span>{t.common.languageLabel}:</span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {LOCALE_OPTIONS.map((opt) => {
+              const isActive = locale === opt.code;
+              return (
+                <button
+                  key={opt.code}
+                  type="button"
+                  onClick={() => setLocale(opt.code)}
+                  aria-pressed={isActive}
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer"
+                  style={
+                    isActive
+                      ? {
+                          backgroundColor: "var(--accent-subtle)",
+                          border: "1px solid var(--border-accent)",
+                          color: "var(--accent-bright)",
+                        }
+                      : {
+                          backgroundColor: "var(--bg-card)",
+                          border: "1px solid var(--border-subtle)",
+                          color: "var(--text-body)",
+                        }
+                  }
+                >
+                  {opt.nativeName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

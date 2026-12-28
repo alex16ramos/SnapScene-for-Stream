@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { OverlayState, MediaItem, SoundTrigger } from "@/types";
 import { extractMediaName, cleanSoundTitle } from "@/lib/utils";
+import { useI18n } from "@/components/AppProviders";
 
 interface AudioControlsProps {
   room: string;
@@ -72,6 +73,7 @@ export function AudioControls({
   onTriggerSound,
   onStopAllSounds,
 }: AudioControlsProps) {
+  const { t } = useI18n();
   const [savedSounds, setSavedSounds] = useState<MediaItem[]>([]);
   const [audioUrlInput, setAudioUrlInput] = useState("");
   const [audioNameInput, setAudioNameInput] = useState("");
@@ -118,13 +120,13 @@ export function AudioControls({
     setErrorMsg(null);
 
     if (savedSounds.length >= MAX_AUDIO_LIMIT) {
-      setErrorMsg(`Límite alcanzado: Ya tienes ${MAX_AUDIO_LIMIT} sonidos en la botonera.`);
+      setErrorMsg(t.audio.limitReached(MAX_AUDIO_LIMIT));
       return;
     }
 
     if (file.size > MAX_AUDIO_SIZE_BYTES) {
       const sizeKB = Math.round(file.size / 1024);
-      setErrorMsg(`El audio pesa ${sizeKB} KB. El máximo permitido es de 0.5 MB (500 KB).`);
+      setErrorMsg(t.audio.fileTooLarge(sizeKB));
       return;
     }
 
@@ -136,9 +138,7 @@ export function AudioControls({
       URL.revokeObjectURL(objectUrl);
 
       if (audioChecker.duration > MAX_AUDIO_DURATION_SECONDS) {
-        setErrorMsg(
-          `El audio dura ${audioChecker.duration.toFixed(1)}s. El máximo es de 10 segundos.`
-        );
+        setErrorMsg(t.audio.tooLong(audioChecker.duration.toFixed(1)));
         return;
       }
 
@@ -161,7 +161,7 @@ export function AudioControls({
 
         const data = await res.json();
         if (!res.ok || !data.success) {
-          throw new Error(data.message || "Error al subir audio");
+          throw new Error(data.message || t.audio.uploadError);
         }
 
         if (data.item) {
@@ -172,7 +172,7 @@ export function AudioControls({
 
         onMediaChanged?.();
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Error al subir archivo";
+        const msg = err instanceof Error ? err.message : t.audio.uploadError;
         setErrorMsg(msg);
       } finally {
         setIsUploading(false);
@@ -181,7 +181,7 @@ export function AudioControls({
 
     audioChecker.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      setErrorMsg("Formato de audio no compatible o archivo dañado.");
+      setErrorMsg(t.audio.unsupportedFormat);
     };
   };
 
@@ -219,7 +219,7 @@ export function AudioControls({
     if (targetName) {
       targetName = cleanSoundTitle(targetName);
     } else {
-      targetName = `Sonido ${savedSounds.length + 1}`;
+      targetName = `${t.common.soundPrefix} ${savedSounds.length + 1}`;
     }
 
     if (savedSounds.length < MAX_AUDIO_LIMIT) {
@@ -327,7 +327,7 @@ export function AudioControls({
           </div>
           <div>
             <h3 className="text-sm font-bold tracking-wide" style={{ color: "var(--text-primary)" }}>
-              Botonera de Sonidos
+              {t.audio.title}
             </h3>
           </div>
         </div>
@@ -335,10 +335,10 @@ export function AudioControls({
         <button
           onClick={onStopAllSounds}
           className="btn btn-danger btn-sm px-2.5 py-1 text-xs"
-          title="Silenciar todos los audios"
+          title={t.audio.stopTitle}
         >
           <Square className="w-3 h-3 fill-current" />
-          <span>Detener</span>
+          <span>{t.audio.stop}</span>
         </button>
       </div>
 
@@ -365,7 +365,7 @@ export function AudioControls({
             ) : (
               <Volume2 className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
             )}
-            <span>Volumen OBS</span>
+            <span>{t.audio.obsVolume}</span>
           </span>
           <span
             className="font-semibold text-xs"
@@ -385,7 +385,7 @@ export function AudioControls({
             onBroadcastChange({ audio_volume: val });
           }}
           className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-          style={{ backgroundColor: "#26221c" }}
+          style={{ backgroundColor: "var(--slider-track)" }}
         />
       </div>
 
@@ -394,7 +394,7 @@ export function AudioControls({
         <div className="flex items-center justify-between text-sm font-semibold">
           <div className="flex items-center space-x-1.5" style={{ color: "var(--text-primary)" }}>
             <FolderOpen className="w-4 h-4" style={{ color: "var(--accent)" }} />
-            <span>Botonera ({savedSounds.length}/{MAX_AUDIO_LIMIT})</span>
+            <span>{t.audio.soundboardTitle(savedSounds.length, MAX_AUDIO_LIMIT)}</span>
           </div>
         </div>
 
@@ -475,7 +475,7 @@ export function AudioControls({
                           }}
                           className="p-1 rounded transition-colors"
                           style={{ color: "var(--accent-bright)" }}
-                          title="Renombrar sonido"
+                          title={t.audio.renameSoundTooltip}
                         >
                           <Pencil className="w-3 h-3" />
                         </button>
@@ -483,7 +483,7 @@ export function AudioControls({
                           onClick={(e) => handleDeleteSavedSound(sound.id, e)}
                           className="p-1 rounded transition-colors"
                           style={{ color: "var(--danger)" }}
-                          title="Eliminar sonido de la botonera"
+                          title={t.audio.deleteSoundTooltip}
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -496,7 +496,7 @@ export function AudioControls({
           </div>
         ) : (
           <p className="text-xs text-center py-3" style={{ color: "var(--text-muted)" }}>
-            No tienes sonidos guardados aún.
+            {t.audio.noSavedSounds}
           </p>
         )}
       </div>
@@ -505,7 +505,7 @@ export function AudioControls({
       <div>
         <div className="flex items-center space-x-1.5 text-xs font-semibold mb-1.5" style={{ color: "var(--text-primary)" }}>
           <Zap className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-          <span>Presets Rápidos:</span>
+          <span>{t.audio.quickPresets}</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
           {DEFAULT_PRESET_SOUNDS.map((sound) => (
@@ -541,7 +541,7 @@ export function AudioControls({
           <button
             onClick={() => {
               if (savedSounds.length >= MAX_AUDIO_LIMIT) {
-                setErrorMsg(`Límite de ${MAX_AUDIO_LIMIT} sonidos alcanzado.`);
+                setErrorMsg(t.audio.limitShort(MAX_AUDIO_LIMIT));
                 return;
               }
               fileInputRef.current?.click();
@@ -551,7 +551,7 @@ export function AudioControls({
           >
             <Upload className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
             <span className="text-xs font-semibold">
-              {isUploading ? "Subiendo..." : "Subir audio (máx. 10s y 0.5 MB)"}
+              {isUploading ? t.audio.uploading : t.audio.uploadBtn}
             </span>
           </button>
         </div>
@@ -577,7 +577,7 @@ export function AudioControls({
               MYINSTANTS
             </span>
             <span className="text-xs truncate" style={{ color: "var(--text-body)" }}>
-              Pega cualquier link de botón de MyInstants
+              {t.audio.myInstantsDesc}
             </span>
           </div>
           <a
@@ -586,7 +586,7 @@ export function AudioControls({
             rel="noopener noreferrer"
             className="btn btn-secondary btn-sm px-2.5 py-1 text-xs flex-shrink-0"
           >
-            <span>Buscar Sonidos</span>
+            <span>{t.audio.searchSounds}</span>
             <ExternalLink className="w-2.5 h-2.5" style={{ color: "var(--accent)" }} />
           </a>
         </div>
@@ -598,7 +598,7 @@ export function AudioControls({
               type="url"
               value={audioUrlInput}
               onChange={(e) => setAudioUrlInput(e.target.value)}
-              placeholder="URL de sonido..."
+              placeholder={t.audio.urlPlaceholder}
               className="w-full rounded-[10px] px-2.5 py-1.5 text-xs focus:outline-none pr-7"
               style={{
                 backgroundColor: "var(--bg-base)",
@@ -616,7 +616,7 @@ export function AudioControls({
             disabled={!audioUrlInput.trim()}
             className="btn btn-primary btn-sm px-3 py-1.5"
           >
-            Cargar
+            {t.audio.loadBtn}
           </button>
         </form>
       </div>

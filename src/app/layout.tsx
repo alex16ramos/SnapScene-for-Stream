@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { AppProviders } from "@/components/AppProviders";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -38,13 +39,22 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('snapscene_theme');if(t==='light'){document.documentElement.classList.remove('dark');document.documentElement.classList.add('light');document.documentElement.style.colorScheme='light';}var l=localStorage.getItem('snapscene_lang');if(l==='es'||l==='en'||l==='pt'||l==='de'||l==='fr'){document.documentElement.lang=l;}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`dark ${inter.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="es"
+      className={`dark ${inter.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body
         className={`${inter.className} min-h-screen antialiased`}
         style={{
@@ -52,7 +62,7 @@ export default function RootLayout({
           color: "var(--text-primary)",
         }}
       >
-        {children}
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

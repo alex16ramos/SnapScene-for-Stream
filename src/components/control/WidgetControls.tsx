@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { OverlayLayer } from "@/types";
 import { sanitizeWidgetUrl, detectWidgetName } from "@/lib/utils";
+import { useI18n } from "@/components/AppProviders";
 
 interface WidgetControlsProps {
   layers: OverlayLayer[];
@@ -37,11 +38,11 @@ interface WidgetControlsProps {
 
 const MAX_SOURCE_LAYERS = 5;
 
-const SOURCE_BG_OPTIONS = [
-  { label: "Ninguno", bg: "transparent", blur: false },
-  { label: "Oscuro", bg: "rgba(0, 0, 0, 0.55)", blur: false },
-  { label: "Cristal", bg: "rgba(16, 15, 13, 0.72)", blur: true },
-  { label: "Sólido", bg: "rgba(10, 9, 7, 0.94)", blur: false },
+const SOURCE_BG_DEFS = [
+  { key: "none" as const, bg: "transparent", blur: false },
+  { key: "dark" as const, bg: "rgba(0, 0, 0, 0.55)", blur: false },
+  { key: "glass" as const, bg: "rgba(16, 15, 13, 0.72)", blur: true },
+  { key: "solid" as const, bg: "rgba(10, 9, 7, 0.94)", blur: false },
 ];
 
 export function WidgetControls({
@@ -53,6 +54,7 @@ export function WidgetControls({
   onRemoveLayer,
   onReorderLayers,
 }: WidgetControlsProps) {
+  const { t } = useI18n();
   const [urlInput, setUrlInput] = useState("");
   const [nameInput, setNameInput] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -79,13 +81,13 @@ export function WidgetControls({
     setErrorMsg(null);
 
     if (sourceLayers.length >= MAX_SOURCE_LAYERS) {
-      setErrorMsg(`Límite alcanzado: Máximo ${MAX_SOURCE_LAYERS} capturas de fuente simultáneas.`);
+      setErrorMsg(t.widgets.limitReached(MAX_SOURCE_LAYERS));
       return;
     }
 
     const cleanUrl = sanitizeWidgetUrl(urlInput);
     if (!cleanUrl) {
-      setErrorMsg("Ingresa una URL válida que comience con https:// o http://");
+      setErrorMsg(t.widgets.invalidUrl);
       return;
     }
 
@@ -104,7 +106,7 @@ export function WidgetControls({
 
     const cleanUrl = sanitizeWidgetUrl(editUrl);
     if (!cleanUrl) {
-      setErrorMsg("La URL de la fuente no es válida.");
+      setErrorMsg(t.widgets.invalidSourceUrl);
       return;
     }
 
@@ -211,7 +213,7 @@ export function WidgetControls({
           </div>
           <div>
             <h3 className="text-sm font-bold tracking-wide" style={{ color: "var(--text-primary)" }}>
-              Captura de Fuente
+              {t.widgets.title}
             </h3>
           </div>
         </div>
@@ -251,13 +253,13 @@ export function WidgetControls({
             style={{ color: "var(--text-primary)" }}
           >
             <LinkIcon className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-            <span>URL de la Fuente</span>
+            <span>{t.widgets.urlLabel}</span>
           </label>
           <input
             type="text"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="https://tu-fuente-externa.com/..."
+            placeholder={t.widgets.urlPlaceholder}
             className="w-full rounded-[10px] px-3 py-2 text-xs focus:outline-none"
             style={{
               fontFamily: "var(--font-mono)",
@@ -273,7 +275,7 @@ export function WidgetControls({
             type="text"
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
-            placeholder="Nombre opcional (ej. Chat en vivo)"
+            placeholder={t.widgets.nameOptionalPlaceholder}
             maxLength={40}
             className="flex-1 rounded-[10px] px-3 py-2 text-xs focus:outline-none"
             style={{
@@ -288,7 +290,7 @@ export function WidgetControls({
             className="btn btn-primary btn-sm flex-shrink-0"
           >
             <Plus className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
-            <span>Agregar</span>
+            <span>{t.widgets.addBtn}</span>
           </button>
         </div>
       </form>
@@ -298,7 +300,7 @@ export function WidgetControls({
         <div className="lux-subcard p-3 space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span style={{ color: "var(--text-primary)" }}>
-              Fuentes en Lienzo ({sourceLayers.length})
+              {t.widgets.sourcesOnCanvas(sourceLayers.length)}
             </span>
           </div>
 
@@ -330,7 +332,7 @@ export function WidgetControls({
                       className="w-3.5 h-3.5 flex-shrink-0"
                       style={{ color: isSelected ? "var(--accent-bright)" : "var(--text-muted)" }}
                     />
-                    <span className="truncate">{layer.name || `Fuente ${idx + 1}`}</span>
+                    <span className="truncate">{layer.name || `${t.common.sourceFallback} ${idx + 1}`}</span>
                   </div>
 
                   <div className="flex items-center space-x-0.5 flex-shrink-0">
@@ -340,7 +342,7 @@ export function WidgetControls({
                       onClick={(e) => handleMoveLayer(idx, "up", e)}
                       className="p-1 rounded transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
                       style={{ color: "var(--text-body)" }}
-                      title="Superponer al frente"
+                      title={t.widgets.moveUpTooltip}
                     >
                       <ChevronUp className="w-3.5 h-3.5" />
                     </button>
@@ -351,7 +353,7 @@ export function WidgetControls({
                       onClick={(e) => handleMoveLayer(idx, "down", e)}
                       className="p-1 rounded transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
                       style={{ color: "var(--text-body)" }}
-                      title="Enviar atrás"
+                      title={t.widgets.moveDownTooltip}
                     >
                       <ChevronDown className="w-3.5 h-3.5" />
                     </button>
@@ -366,8 +368,8 @@ export function WidgetControls({
                       style={{ color: layer.is_locked ? "var(--accent-bright)" : "var(--text-muted)" }}
                       title={
                         layer.is_locked
-                          ? "Desfijar capa (permitir mover)"
-                          : "Fijar capa (bloquear posición)"
+                          ? t.common.unlockLayerTooltip
+                          : t.common.lockLayerTooltip
                       }
                     >
                       {layer.is_locked ? (
@@ -385,7 +387,7 @@ export function WidgetControls({
                       }}
                       className="p-1 rounded transition-colors"
                       style={{ color: layer.is_visible ? "var(--success)" : "var(--text-muted)" }}
-                      title={layer.is_visible ? "Ocultar en OBS" : "Mostrar en OBS"}
+                      title={layer.is_visible ? t.common.hideInObs : t.common.showInObs}
                     >
                       {layer.is_visible ? (
                         <Eye className="w-3.5 h-3.5" />
@@ -402,7 +404,7 @@ export function WidgetControls({
                       }}
                       className="p-1 rounded transition-colors hover:opacity-80"
                       style={{ color: "var(--danger)" }}
-                      title="Eliminar fuente"
+                      title={t.widgets.deleteTooltip}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -443,10 +445,10 @@ export function WidgetControls({
                 }
                 className="text-xs flex items-center space-x-1 transition-opacity hover:opacity-80"
                 style={{ color: "var(--accent-bright)" }}
-                title="Recargar fuente"
+                title={t.widgets.reloadTooltip}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Recargar</span>
+                <span>{t.widgets.reload}</span>
               </button>
 
               <button
@@ -454,10 +456,10 @@ export function WidgetControls({
                 onClick={handleResetSource}
                 className="text-xs flex items-center space-x-1 transition-opacity hover:opacity-80"
                 style={{ color: "var(--text-body)" }}
-                title="Restablecer tamaño y posición"
+                title={t.widgets.resetTooltip}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
+                <span>{t.common.reset}</span>
               </button>
             </div>
           </div>
@@ -465,7 +467,7 @@ export function WidgetControls({
           {/* Quick Scene Presets */}
           <div className="space-y-1.5">
             <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
-              Posición Rápida
+              {t.widgets.quickPosition}
             </span>
             <div className="grid grid-cols-3 gap-1.5">
               <button
@@ -474,7 +476,7 @@ export function WidgetControls({
                 className="btn btn-secondary btn-sm px-2 py-1.5 text-xs justify-center"
               >
                 <Gamepad2 className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-                <span>Juego</span>
+                <span>{t.widgets.presetGame}</span>
               </button>
               <button
                 type="button"
@@ -482,7 +484,7 @@ export function WidgetControls({
                 className="btn btn-secondary btn-sm px-2 py-1.5 text-xs justify-center"
               >
                 <MessageSquare className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-                <span>Charla</span>
+                <span>{t.widgets.presetChatting}</span>
               </button>
               <button
                 type="button"
@@ -490,7 +492,7 @@ export function WidgetControls({
                 className="btn btn-secondary btn-sm px-2 py-1.5 text-xs justify-center"
               >
                 <PanelBottom className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-                <span>Barra</span>
+                <span>{t.widgets.presetBanner}</span>
               </button>
             </div>
           </div>
@@ -499,7 +501,7 @@ export function WidgetControls({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-semibold">
-                <span style={{ color: "var(--text-body)" }}>Ancho</span>
+                <span style={{ color: "var(--text-body)" }}>{t.widgets.width}</span>
                 <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                   {Math.round(activeLayer.widget_width ?? 420)}px
                 </span>
@@ -516,13 +518,13 @@ export function WidgetControls({
                   })
                 }
                 className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-                style={{ backgroundColor: "#26221c" }}
+                style={{ backgroundColor: "var(--slider-track)" }}
               />
             </div>
 
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-semibold">
-                <span style={{ color: "var(--text-body)" }}>Alto</span>
+                <span style={{ color: "var(--text-body)" }}>{t.widgets.height}</span>
                 <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                   {Math.round(activeLayer.widget_height ?? 600)}px
                 </span>
@@ -539,7 +541,7 @@ export function WidgetControls({
                   })
                 }
                 className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-                style={{ backgroundColor: "#26221c" }}
+                style={{ backgroundColor: "var(--slider-track)" }}
               />
             </div>
           </div>
@@ -550,7 +552,7 @@ export function WidgetControls({
               <div className="flex justify-between text-xs font-semibold">
                 <span className="flex items-center space-x-1" style={{ color: "var(--text-body)" }}>
                   <Maximize2 className="w-3 h-3" style={{ color: "var(--accent)" }} />
-                  <span>Zoom</span>
+                  <span>{t.widgets.zoom}</span>
                 </span>
                 <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                   {(activeLayer.scale ?? 1.0).toFixed(2)}x
@@ -568,13 +570,13 @@ export function WidgetControls({
                   })
                 }
                 className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-                style={{ backgroundColor: "#26221c" }}
+                style={{ backgroundColor: "var(--slider-track)" }}
               />
             </div>
 
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-semibold">
-                <span style={{ color: "var(--text-body)" }}>Opacidad</span>
+                <span style={{ color: "var(--text-body)" }}>{t.widgets.opacity}</span>
                 <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                   {Math.round((activeLayer.opacity ?? 1.0) * 100)}%
                 </span>
@@ -591,7 +593,7 @@ export function WidgetControls({
                   })
                 }
                 className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-                style={{ backgroundColor: "#26221c" }}
+                style={{ backgroundColor: "var(--slider-track)" }}
               />
             </div>
           </div>
@@ -599,19 +601,19 @@ export function WidgetControls({
           {/* Container Background */}
           <div className="space-y-1.5">
             <div className="flex justify-between items-center text-xs font-semibold">
-              <span style={{ color: "var(--text-body)" }}>Fondo de Caja</span>
+              <span style={{ color: "var(--text-body)" }}>{t.widgets.boxBackground}</span>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
-                Borde: {activeLayer.widget_radius ?? 12}px
+                {t.widgets.borderLabel}: {activeLayer.widget_radius ?? 12}px
               </span>
             </div>
             <div className="grid grid-cols-4 gap-1">
-              {SOURCE_BG_OPTIONS.map((opt) => {
+              {SOURCE_BG_DEFS.map((opt) => {
                 const isActive =
                   (activeLayer.widget_bg || "transparent") === opt.bg &&
                   Boolean(activeLayer.widget_blur) === opt.blur;
                 return (
                   <button
-                    key={opt.label}
+                    key={opt.key}
                     type="button"
                     onClick={() =>
                       onUpdateLayer(activeLayer.id, {
@@ -634,7 +636,7 @@ export function WidgetControls({
                           }
                     }
                   >
-                    {opt.label}
+                    {t.widgets.bgOptions[opt.key]}
                   </button>
                 );
               })}
@@ -653,7 +655,7 @@ export function WidgetControls({
                   })
                 }
                 className="w-full h-1.5 rounded-lg appearance-none cursor-pointer mt-1"
-                style={{ backgroundColor: "#26221c" }}
+                style={{ backgroundColor: "var(--slider-track)" }}
               />
             )}
           </div>
@@ -666,7 +668,7 @@ export function WidgetControls({
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
-                Editar URL y Nombre
+                {t.widgets.editUrlAndName}
               </span>
               {activeLayer.widget_url && (
                 <a
@@ -676,7 +678,7 @@ export function WidgetControls({
                   className="text-[11px] flex items-center space-x-1 hover:underline"
                   style={{ color: "var(--accent-bright)" }}
                 >
-                  <span>Abrir enlace</span>
+                  <span>{t.widgets.openLink}</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
               )}
@@ -686,7 +688,7 @@ export function WidgetControls({
               type="text"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              placeholder="Nombre de la fuente"
+              placeholder={t.widgets.sourceNamePlaceholder}
               maxLength={40}
               className="w-full rounded-lg px-2.5 py-1.5 text-xs focus:outline-none"
               style={{
@@ -700,7 +702,7 @@ export function WidgetControls({
                 type="text"
                 value={editUrl}
                 onChange={(e) => setEditUrl(e.target.value)}
-                placeholder="https://tu-fuente-externa.com/..."
+                placeholder={t.widgets.urlPlaceholder}
                 className="flex-1 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none"
                 style={{
                   fontFamily: "var(--font-mono)",
@@ -710,7 +712,7 @@ export function WidgetControls({
                 }}
               />
               <button type="submit" className="btn btn-primary btn-sm px-3 py-1.5">
-                Aplicar
+                {t.common.apply}
               </button>
             </div>
           </form>
@@ -724,7 +726,7 @@ export function WidgetControls({
           }}
         >
           <p className="text-xs leading-relaxed" style={{ color: "var(--text-body)" }}>
-            Pega la URL de cualquier fuente externa (chat, alertas, metas o contadores) para ubicarla en el lienzo y moverla libremente.
+            {t.widgets.emptyHint}
           </p>
         </div>
       )}
@@ -739,13 +741,13 @@ export function WidgetControls({
         }}
       >
         <span className="font-semibold" style={{ color: "var(--accent-bright)" }}>
-          Nota:
+          {t.widgets.noteLabel}
         </span>{" "}
-        Las capturas de fuente nuevas se agregan como{" "}
+        {t.widgets.noteBefore}
         <span className="font-semibold" style={{ color: "var(--text-primary)" }}>
-          Oculto en OBS
-        </span>{" "}
-        para que puedas ajustar su tamaño y posición antes de mostrarlas en vivo.
+          {t.widgets.noteHighlight}
+        </span>
+        {t.widgets.noteAfter}
       </div>
     </div>
   );
