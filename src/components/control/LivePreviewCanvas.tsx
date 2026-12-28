@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { OverlayState, OverlayLayer, DrawingLayer, DrawingStroke } from "@/types";
 import { extractMediaName, getLayerZIndex } from "@/lib/utils";
+import { useI18n } from "@/components/AppProviders";
 
 interface LivePreviewCanvasProps {
   state: OverlayState;
@@ -58,6 +59,7 @@ export function LivePreviewCanvas({
   onEraseDrawingAt,
   onEraseStrokeId,
 }: LivePreviewCanvasProps) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageScale, setStageScale] = useState<number>(0.5);
@@ -507,7 +509,7 @@ export function LivePreviewCanvas({
             className="text-sm font-bold tracking-wide uppercase flex items-center space-x-2"
             style={{ color: "var(--text-primary)" }}
           >
-            <span>Lienzo OBS 1920x1080</span>
+            <span>{t.canvas.title}</span>
           </h2>
         </div>
 
@@ -522,7 +524,7 @@ export function LivePreviewCanvas({
               }}
             >
               <PenTool className="w-3.5 h-3.5" />
-              <span>Modo Dibujo Activo</span>
+              <span>{t.canvas.drawingModeActive}</span>
               {!drawing?.is_visible && (
                 <span
                   className="ml-1 text-[10px] font-medium px-1.5 py-0.5 rounded"
@@ -531,7 +533,7 @@ export function LivePreviewCanvas({
                     color: "var(--text-primary)",
                   }}
                 >
-                  Oculto en OBS
+                  {t.common.hiddenInObs}
                 </span>
               )}
             </span>
@@ -547,7 +549,7 @@ export function LivePreviewCanvas({
               }}
             >
               <Volume2 className="w-3.5 h-3.5" />
-              <span>Audio Activo</span>
+              <span>{t.canvas.audioActive}</span>
             </span>
           )}
 
@@ -561,7 +563,7 @@ export function LivePreviewCanvas({
             }}
           >
             <Layers className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-            <span>{visibleLayersCount} en pantalla</span>
+            <span>{t.canvas.onScreenCount(visibleLayersCount)}</span>
           </span>
         </div>
       </div>
@@ -582,14 +584,14 @@ export function LivePreviewCanvas({
             : "cursor-default"
         }`}
         style={{
-          backgroundColor: "#0a0907",
+          backgroundColor: "var(--canvas-bg)",
           border: "1px solid var(--border-accent)",
           boxShadow: "0 0 28px rgba(212, 160, 60, 0.10), inset 0 1px 0 rgba(255, 248, 230, 0.08)",
           backgroundImage: `
-            linear-gradient(45deg, #13110e 25%, transparent 25%),
-            linear-gradient(-45deg, #13110e 25%, transparent 25%),
-            linear-gradient(45deg, transparent 75%, #13110e 75%),
-            linear-gradient(-45deg, transparent 75%, #13110e 75%)
+            linear-gradient(45deg, var(--canvas-checker) 25%, transparent 25%),
+            linear-gradient(-45deg, var(--canvas-checker) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, var(--canvas-checker) 75%),
+            linear-gradient(-45deg, transparent 75%, var(--canvas-checker) 75%)
           `,
           backgroundSize: "24px 24px",
           backgroundPosition: "0 0, 0 12px, 12px -12px, -12px 0px",
@@ -720,20 +722,20 @@ export function LivePreviewCanvas({
                       {!layer.is_visible && (
                         <div className="text-[10px] bg-amber-500 text-slate-950 font-bold px-1.5 py-0.5 rounded shadow uppercase tracking-wider flex items-center space-x-1">
                           <EyeOff className="w-2.5 h-2.5" />
-                          <span>Oculto en OBS</span>
+                          <span>{t.common.hiddenInObs}</span>
                         </div>
                       )}
                       {layer.is_locked && (
                         <div
                           className="text-[10px] font-bold px-1.5 py-0.5 rounded shadow uppercase tracking-wider flex items-center space-x-1"
                           style={{
-                            backgroundColor: "rgba(10, 9, 7, 0.92)",
+                            backgroundColor: "var(--badge-dark-bg)",
                             border: "1px solid var(--border-accent)",
                             color: "var(--accent-bright)",
                           }}
                         >
                           <Lock className="w-2.5 h-2.5" />
-                          <span>Fijado</span>
+                          <span>{t.common.locked}</span>
                         </div>
                       )}
                     </div>
@@ -766,7 +768,7 @@ export function LivePreviewCanvas({
                       }}
                       className="select-none pointer-events-none drop-shadow-xl"
                     >
-                      {layer.text || "Texto"}
+                      {layer.text || t.common.textPrefix}
                     </div>
                   ) : layer.type === "widget" ? (
                     /* SOURCE CAPTURE IFRAME LAYER RENDERING */
@@ -792,7 +794,7 @@ export function LivePreviewCanvas({
                       <iframe
                         key={`${layer.id}-${layer.widget_reload_id || 1}`}
                         src={layer.widget_url}
-                        title={layer.name || "Fuente"}
+                        title={layer.name || t.common.sourceFallback}
                         allow="autoplay; encrypted-media"
                         className="w-full h-full border-0 bg-transparent pointer-events-none select-none"
                       />
@@ -802,14 +804,14 @@ export function LivePreviewCanvas({
                         style={{
                           transform: `scale(${invSx}, ${invSy})`,
                           transformOrigin: "top right",
-                          backgroundColor: "rgba(10, 9, 7, 0.82)",
+                          backgroundColor: "var(--badge-dark-bg)",
                           border: "1px solid var(--border-accent)",
                           color: "var(--accent-bright)",
                         }}
                         className="absolute top-2 right-2 px-2 py-0.5 rounded text-[11px] font-semibold pointer-events-none flex items-center space-x-1 opacity-85"
                       >
                         <Globe className="w-3 h-3" />
-                        <span>{layer.name || "Fuente"}</span>
+                        <span>{layer.name || t.common.sourceFallback}</span>
                       </div>
                     </div>
                   ) : (
@@ -844,7 +846,7 @@ export function LivePreviewCanvas({
                           borderColor: "var(--text-primary)",
                         }}
                         className="absolute w-5 h-5 hover:scale-110 border-2 rounded-full cursor-nwse-resize shadow-xl z-50 pointer-events-auto transition-transform"
-                        title="Escala proporcional"
+                        title={t.canvas.handleProportional}
                       />
 
                       {/* Top-Right Corner */}
@@ -859,7 +861,7 @@ export function LivePreviewCanvas({
                           borderColor: "var(--text-primary)",
                         }}
                         className="absolute w-5 h-5 hover:scale-110 border-2 rounded-full cursor-nesw-resize shadow-xl z-50 pointer-events-auto transition-transform"
-                        title="Escala proporcional"
+                        title={t.canvas.handleProportional}
                       />
 
                       {/* Bottom-Left Corner */}
@@ -874,7 +876,7 @@ export function LivePreviewCanvas({
                           borderColor: "var(--text-primary)",
                         }}
                         className="absolute w-5 h-5 hover:scale-110 border-2 rounded-full cursor-nesw-resize shadow-xl z-50 pointer-events-auto transition-transform"
-                        title="Escala proporcional"
+                        title={t.canvas.handleProportional}
                       />
 
                       {/* Bottom-Right Corner */}
@@ -889,7 +891,7 @@ export function LivePreviewCanvas({
                           borderColor: "var(--text-primary)",
                         }}
                         className="absolute w-5 h-5 hover:scale-110 border-2 rounded-full cursor-nwse-resize shadow-xl z-50 pointer-events-auto transition-transform"
-                        title="Escala proporcional"
+                        title={t.canvas.handleProportional}
                       />
 
                       {/* Top Edge Handle */}
@@ -904,7 +906,7 @@ export function LivePreviewCanvas({
                           borderColor: "var(--text-primary)",
                         }}
                         className="absolute w-8 h-3.5 hover:scale-110 border-2 rounded-full cursor-ns-resize shadow-lg z-50 pointer-events-auto transition-transform"
-                        title="Tirador de Alto (estirar/achicar vertical)"
+                        title={t.canvas.handleHeight}
                       />
 
                       {/* Bottom Edge Handle */}
@@ -919,7 +921,7 @@ export function LivePreviewCanvas({
                           borderColor: "var(--text-primary)",
                         }}
                         className="absolute w-8 h-3.5 hover:scale-110 border-2 rounded-full cursor-ns-resize shadow-lg z-50 pointer-events-auto transition-transform"
-                        title="Tirador de Alto (estirar/achicar vertical)"
+                        title={t.canvas.handleHeight}
                       />
 
                       {/* Left Edge Handle */}
@@ -934,7 +936,7 @@ export function LivePreviewCanvas({
                           borderColor: "var(--text-primary)",
                         }}
                         className="absolute w-3.5 h-8 hover:scale-110 border-2 rounded-full cursor-ew-resize shadow-lg z-50 pointer-events-auto transition-transform"
-                        title="Tirador de Ancho (estirar/achicar horizontal)"
+                        title={t.canvas.handleWidth}
                       />
 
                       {/* Right Edge Handle */}
@@ -949,7 +951,7 @@ export function LivePreviewCanvas({
                           borderColor: "var(--text-primary)",
                         }}
                         className="absolute w-3.5 h-8 hover:scale-110 border-2 rounded-full cursor-ew-resize shadow-lg z-50 pointer-events-auto transition-transform"
-                        title="Tirador de Ancho (estirar/achicar horizontal)"
+                        title={t.canvas.handleWidth}
                       />
                     </>
                   )}
@@ -1061,7 +1063,7 @@ export function LivePreviewCanvas({
         >
           <div className="flex items-center space-x-2">
             <span className="font-medium text-xs" style={{ color: "var(--text-body)" }}>
-              Capa seleccionada:
+              {t.canvas.selectedLayer}
             </span>
             <span
               className="font-semibold px-2.5 py-0.5 rounded flex items-center space-x-1.5 text-xs"
@@ -1081,14 +1083,14 @@ export function LivePreviewCanvas({
               ) : selectedLayer.type === "widget" ? (
                 <>
                   <Globe className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-                  <span>{selectedLayer.name || "Fuente"}</span>
+                  <span>{selectedLayer.name || t.common.sourceFallback}</span>
                 </>
               ) : (
                 <span>
                   {(() => {
                     const imgLayers = layers.filter((l) => l.type !== "text" && l.type !== "widget");
                     const imgIdx = imgLayers.findIndex((l) => l.id === selectedLayer.id);
-                    return `Imagen ${imgIdx >= 0 ? imgIdx + 1 : 1}`;
+                    return `${t.common.imagePrefix} ${imgIdx >= 0 ? imgIdx + 1 : 1}`;
                   })()}
                 </span>
               )}
@@ -1099,15 +1101,15 @@ export function LivePreviewCanvas({
             >
               {selectedLayer.type === "text" ? (
                 <>
-                  X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • Fuente: {selectedLayer.font_size || 48}px
+                  X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • {t.canvas.fontLabel}: {selectedLayer.font_size || 48}px
                 </>
               ) : selectedLayer.type === "widget" ? (
                 <>
-                  X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • {Math.round(selectedLayer.widget_width ?? 420)}×{Math.round(selectedLayer.widget_height ?? 600)}px • Zoom: {(selectedLayer.scale ?? 1.0).toFixed(2)}x
+                  X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • {Math.round(selectedLayer.widget_width ?? 420)}×{Math.round(selectedLayer.widget_height ?? 600)}px • {t.canvas.zoomLabel}: {(selectedLayer.scale ?? 1.0).toFixed(2)}x
                 </>
               ) : (
                 <>
-                  X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • Ancho: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_x ?? 1.0)).toFixed(2)}x • Alto: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_y ?? 1.0)).toFixed(2)}x
+                  X: {(selectedLayer.pos_x ?? 50).toFixed(0)}% • Y: {(selectedLayer.pos_y ?? 50).toFixed(0)}% • {t.canvas.widthLabel}: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_x ?? 1.0)).toFixed(2)}x • {t.canvas.heightLabel}: {((selectedLayer.scale ?? 1.0) * (selectedLayer.scale_y ?? 1.0)).toFixed(2)}x
                 </>
               )}
             </span>
@@ -1119,7 +1121,7 @@ export function LivePreviewCanvas({
               disabled={Boolean(selectedLayer.is_locked)}
               className="btn btn-secondary btn-sm px-2.5 py-1 text-xs disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              Centrar
+              {t.canvas.center}
             </button>
 
             <button
@@ -1144,19 +1146,19 @@ export function LivePreviewCanvas({
               }
               title={
                 selectedLayer.is_locked
-                  ? "Desfijar capa (permitir mover)"
-                  : "Fijar capa (bloquear posición)"
+                  ? t.common.unlockLayerTooltip
+                  : t.common.lockLayerTooltip
               }
             >
               {selectedLayer.is_locked ? (
                 <>
                   <Lock className="w-3.5 h-3.5" />
-                  <span>Fijado</span>
+                  <span>{t.common.locked}</span>
                 </>
               ) : (
                 <>
                   <Unlock className="w-3.5 h-3.5" />
-                  <span>Fijar</span>
+                  <span>{t.common.lock}</span>
                 </>
               )}
             </button>
@@ -1181,12 +1183,12 @@ export function LivePreviewCanvas({
               {selectedLayer.is_visible ? (
                 <>
                   <Eye className="w-3.5 h-3.5" />
-                  <span>Visible</span>
+                  <span>{t.common.visible}</span>
                 </>
               ) : (
                 <>
                   <EyeOff className="w-3.5 h-3.5" />
-                  <span>Oculto</span>
+                  <span>{t.common.hidden}</span>
                 </>
               )}
             </button>
@@ -1196,7 +1198,7 @@ export function LivePreviewCanvas({
                 onClick={() => onDeleteLayer(selectedLayer.id)}
                 className="p-1.5 rounded-lg transition-colors"
                 style={{ color: "var(--danger)", backgroundColor: "var(--bg-surface)" }}
-                title="Quitar esta capa del lienzo"
+                title={t.canvas.removeLayerTooltip}
               >
                 <Trash2 className="w-4 h-4" />
               </button>

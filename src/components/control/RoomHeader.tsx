@@ -12,6 +12,8 @@ import {
   Volume2,
   Users,
 } from "lucide-react";
+import { useI18n } from "@/components/AppProviders";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface RoomHeaderProps {
   room: string;
@@ -21,6 +23,7 @@ interface RoomHeaderProps {
 }
 
 export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: RoomHeaderProps) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [showObsHelp, setShowObsHelp] = useState(false);
 
@@ -46,7 +49,7 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
       <header
         className="sticky top-0 z-40 px-4 lg:px-8 py-3"
         style={{
-          backgroundColor: "rgba(10, 9, 7, 0.86)",
+          backgroundColor: "var(--header-bg)",
           backdropFilter: "blur(16px) saturate(1.4)",
           borderBottom: "1px solid var(--border-subtle)",
         }}
@@ -58,12 +61,13 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
               href="/"
               className="w-10 h-10 p-1 rounded-[10px] overflow-hidden flex items-center justify-center transition-transform hover:scale-105"
               style={{
-                backgroundColor: "var(--bg-card)",
+                backgroundColor: "#161412",
                 border: "1px solid var(--border-accent)",
                 boxShadow: "0 0 16px rgba(212, 160, 60, 0.18)",
               }}
-              title="Volver al inicio"
+              title={t.roomHeader.backHomeTitle}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo.png"
                 alt="SnapScene"
@@ -72,7 +76,10 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
             </Link>
             <div>
               <div className="flex items-center flex-wrap gap-2">
-                <h1 className="text-base font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
+                <h1
+                  className="text-base font-bold tracking-tight"
+                  style={{ color: "var(--text-primary)" }}
+                >
                   SnapScene
                 </h1>
 
@@ -100,7 +107,7 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
                     }`}
                     style={{ backgroundColor: isConnected ? "var(--success)" : "var(--accent)" }}
                   />
-                  {isConnected ? "EN LÍNEA" : "CONECTANDO..."}
+                  {isConnected ? t.roomHeader.online : t.roomHeader.connecting}
                 </span>
 
                 {isConnected && (
@@ -116,13 +123,15 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
                     }}
                     title={
                       moderatorsCount > 1
-                        ? `${moderatorsCount} personas operando en simultáneo en esta sala`
-                        : "1 moderador conectado"
+                        ? t.roomHeader.liveCountTooltip(moderatorsCount)
+                        : t.roomHeader.oneModeratorTooltip
                     }
                   >
                     <Users className="w-3 h-3" style={{ color: "var(--accent)" }} />
                     <span>
-                      {moderatorsCount > 1 ? `${moderatorsCount} en vivo` : "1 moderador"}
+                      {moderatorsCount > 1
+                        ? t.roomHeader.liveCount(moderatorsCount)
+                        : t.roomHeader.oneModerator}
                     </span>
                   </span>
                 )}
@@ -136,17 +145,17 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
             <button
               onClick={copyOverlayUrl}
               className="btn btn-secondary btn-sm"
-              title="Copiar URL para añadir como Fuente de Navegador en OBS Studio"
+              title={t.roomHeader.copyObsTitle}
             >
               {copied ? (
                 <>
                   <Check className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
-                  <span style={{ color: "var(--success)" }}>URL Copiada</span>
+                  <span style={{ color: "var(--success)" }}>{t.roomHeader.urlCopied}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-                  <span>Copiar Link OBS</span>
+                  <span>{t.roomHeader.copyObsLink}</span>
                 </>
               )}
             </button>
@@ -157,31 +166,34 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-secondary btn-sm"
-              title="Abrir vista de overlay en pestaña externa"
+              title={t.roomHeader.viewOverlayTitle}
             >
               <ExternalLink className="w-3.5 h-3.5" style={{ color: "var(--text-body)" }} />
-              <span className="hidden sm:inline">Ver Overlay</span>
+              <span className="hidden sm:inline">{t.roomHeader.viewOverlay}</span>
             </a>
 
             {/* OBS Guide Modal Trigger */}
             <button
               onClick={() => setShowObsHelp(true)}
               className="btn btn-secondary btn-sm"
-              title="Instrucciones para configurar en OBS Studio"
+              title={t.roomHeader.obsGuideTitle}
             >
               <HelpCircle className="w-3.5 h-3.5" style={{ color: "var(--text-body)" }} />
-              <span className="hidden sm:inline">Guía OBS</span>
+              <span className="hidden sm:inline">{t.roomHeader.obsGuide}</span>
             </button>
 
             {/* Panic Button */}
             <button
               onClick={onPanic}
               className="btn btn-danger btn-sm"
-              title="Silenciar audios y ocultar todas las capas en pantalla de inmediato"
+              title={t.roomHeader.clearAllTitle}
             >
               <AlertOctagon className="w-4 h-4" />
-              <span>LIMPIAR TODO</span>
+              <span>{t.roomHeader.clearAll}</span>
             </button>
+
+            {/* Theme Toggle at top-right */}
+            <ThemeToggle />
           </div>
         </div>
       </header>
@@ -190,7 +202,7 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
       {showObsHelp && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in"
-          style={{ backgroundColor: "rgba(5, 4, 3, 0.85)", backdropFilter: "blur(8px)" }}
+          style={{ backgroundColor: "var(--modal-backdrop)", backdropFilter: "blur(8px)" }}
         >
           <div className="lux-card featured max-w-lg w-full p-6 sm:p-7 relative">
             <button
@@ -200,8 +212,6 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
             >
               <X className="w-5 h-5" />
             </button>
-
-            <span className="section-label">[Guía OBS Studio]</span>
 
             <div className="flex items-center space-x-3 mb-4">
               <div
@@ -215,7 +225,7 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
                 <HelpCircle className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold" style={{ color: "var(--text-primary)" }}>
-                Cómo conectar en OBS Studio
+                {t.roomHeader.modal.title}
               </h3>
             </div>
 
@@ -224,14 +234,26 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
               style={{ color: "var(--text-body)" }}
             >
               <li>
-                En OBS Studio, abre el panel de <strong style={{ color: "var(--text-primary)" }}>Fuentes</strong> y presiona{" "}
+                {t.roomHeader.modal.step1Prefix}
+                <strong style={{ color: "var(--text-primary)" }}>
+                  {t.roomHeader.modal.step1Sources}
+                </strong>
+                {t.roomHeader.modal.step1Mid}
                 <strong style={{ color: "var(--text-primary)" }}>+</strong>.
               </li>
               <li>
-                Selecciona <strong style={{ color: "var(--text-primary)" }}>Navegador (Browser Source)</strong> y asigna un nombre.
+                {t.roomHeader.modal.step2Prefix}
+                <strong style={{ color: "var(--text-primary)" }}>
+                  {t.roomHeader.modal.step2Source}
+                </strong>
+                {t.roomHeader.modal.step2Suffix}
               </li>
               <li>
-                En el campo <strong style={{ color: "var(--text-primary)" }}>URL</strong>, pega el siguiente enlace:
+                {t.roomHeader.modal.step3Prefix}
+                <strong style={{ color: "var(--text-primary)" }}>
+                  {t.roomHeader.modal.step3Url}
+                </strong>
+                {t.roomHeader.modal.step3Suffix}
                 <div
                   className="mt-2 p-2.5 rounded-lg text-xs break-all select-all"
                   style={{
@@ -245,23 +267,34 @@ export function RoomHeader({ room, isConnected, moderatorsCount = 1, onPanic }: 
                 </div>
               </li>
               <li>
-                Configura <strong style={{ color: "var(--text-primary)" }}>Ancho: 1920</strong> y{" "}
-                <strong style={{ color: "var(--text-primary)" }}>Alto: 1080</strong>.
+                {t.roomHeader.modal.step4Prefix}
+                <strong style={{ color: "var(--text-primary)" }}>
+                  {t.roomHeader.modal.step4Width}
+                </strong>
+                {t.roomHeader.modal.step4And}
+                <strong style={{ color: "var(--text-primary)" }}>
+                  {t.roomHeader.modal.step4Height}
+                </strong>
+                .
               </li>
               <li className="flex items-start space-x-2">
-                <Volume2 className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "var(--success)" }} />
+                <Volume2
+                  className="w-4 h-4 flex-shrink-0 mt-0.5"
+                  style={{ color: "var(--success)" }}
+                />
                 <span>
-                  <strong style={{ color: "var(--text-primary)" }}>Controlar audio:</strong> Marca{" "}
-                  <em>&quot;Controlar audio a través de OBS&quot;</em> si quieres gestionar el volumen desde tu mezclador.
+                  <strong style={{ color: "var(--text-primary)" }}>
+                    {t.roomHeader.modal.step5Title}
+                  </strong>
+                  {t.roomHeader.modal.step5Mid}
+                  <em>{t.roomHeader.modal.step5Checkbox}</em>
+                  {t.roomHeader.modal.step5Suffix}
                 </span>
               </li>
             </ol>
 
-            <button
-              onClick={() => setShowObsHelp(false)}
-              className="btn btn-primary w-full"
-            >
-              Entendido
+            <button onClick={() => setShowObsHelp(false)} className="btn btn-primary w-full">
+              {t.roomHeader.modal.understood}
             </button>
           </div>
         </div>

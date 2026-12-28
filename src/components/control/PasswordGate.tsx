@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { Lock, ShieldAlert, Eye, EyeOff, ArrowRight, Sparkles } from "lucide-react";
+import { useI18n } from "@/components/AppProviders";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface PasswordGateProps {
   room: string;
@@ -9,6 +11,7 @@ interface PasswordGateProps {
 }
 
 export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
+  const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -45,13 +48,13 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        throw new Error(data.message || "Contraseña inválida");
+        throw new Error(data.message || t.passwordGate.invalidPassword);
       }
 
       localStorage.setItem(`snapscene_auth_${room}`, data.token);
       onAuthenticated(data.token);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Error de autenticación";
+      const msg = err instanceof Error ? err.message : t.passwordGate.authError;
       setError(msg);
     } finally {
       setLoading(false);
@@ -67,6 +70,11 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
     >
       <div className="hero-orb" />
 
+      {/* Top-right theme toggle */}
+      <div className="fixed top-5 right-5 z-20">
+        <ThemeToggle />
+      </div>
+
       <div className="w-full max-w-md lux-card featured p-6 sm:p-8 relative z-10">
         <div className="flex items-center space-x-3 mb-5">
           <div
@@ -81,24 +89,22 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
           </div>
           <div>
             <h1 className="text-xl font-bold" style={{ color: "var(--text-primary)" }}>
-              {isCreatingRoom ? "Crear Contraseña de Sala" : "Panel de Control"}
+              {isCreatingRoom ? t.passwordGate.createTitle : t.passwordGate.accessTitle}
             </h1>
           </div>
         </div>
 
         <p className="text-sm mb-6 leading-relaxed" style={{ color: "var(--text-body)" }}>
-          {isCreatingRoom
-            ? "Esta sala aún no tiene contraseña registrada. Define una clave para protegerla y compartir el control con tus moderadores."
-            : "Ingresa la contraseña de moderación para administrar las capas y sonidos en vivo de esta sala."}
+          {isCreatingRoom ? t.passwordGate.createDesc : t.passwordGate.accessDesc}
         </p>
 
         {error && (
           <div
             className="mb-4 p-3 rounded-xl flex items-center space-x-2 text-sm animate-fade-in"
             style={{
-              backgroundColor: "rgba(200, 56, 90, 0.12)",
+              backgroundColor: "var(--danger-bg)",
               border: "1px solid rgba(200, 56, 90, 0.35)",
-              color: "#f8dce2",
+              color: "var(--danger-text)",
             }}
           >
             <ShieldAlert className="w-4 h-4 flex-shrink-0" style={{ color: "var(--danger)" }} />
@@ -112,7 +118,7 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
               className="block text-[11px] font-semibold uppercase tracking-widest mb-2"
               style={{ color: "var(--text-body)", fontFamily: "var(--font-mono)" }}
             >
-              {isCreatingRoom ? "Elegir Contraseña" : "Contraseña de Acceso"}
+              {isCreatingRoom ? t.passwordGate.choosePassword : t.passwordGate.accessPassword}
             </label>
             <div className="relative">
               <input
@@ -121,8 +127,8 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={
                   isCreatingRoom
-                    ? "Crea tu contraseña..."
-                    : "Ingresa la contraseña..."
+                    ? t.passwordGate.createPlaceholder
+                    : t.passwordGate.accessPlaceholder
                 }
                 autoFocus
                 required
@@ -136,8 +142,10 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                aria-label={
+                  showPassword ? t.passwordGate.hidePassword : t.passwordGate.showPassword
+                }
+                title={showPassword ? t.passwordGate.hidePassword : t.passwordGate.showPassword}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md transition-colors hover:opacity-90"
                 style={{ color: showPassword ? "var(--accent-bright)" : "var(--text-muted)" }}
               >
@@ -154,11 +162,11 @@ export function PasswordGate({ room, onAuthenticated }: PasswordGateProps) {
             <span>
               {loading
                 ? isCreatingRoom
-                  ? "Creando sala..."
-                  : "Verificando..."
+                  ? t.passwordGate.creating
+                  : t.passwordGate.verifying
                 : isCreatingRoom
-                ? "Crear Sala"
-                : "Desbloquear Panel"}
+                ? t.passwordGate.createBtn
+                : t.passwordGate.unlockBtn}
             </span>
             <ArrowRight className="w-4 h-4" style={{ color: "var(--accent-bright)" }} />
           </button>

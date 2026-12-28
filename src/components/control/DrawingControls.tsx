@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { DrawingLayer, DrawingStroke } from "@/types";
+import { useI18n } from "@/components/AppProviders";
 
 interface DrawingControlsProps {
   drawing: DrawingLayer;
@@ -53,11 +54,11 @@ export const DRAWING_PALETTE_16 = [
   { name: "Gris", hex: "#94A3B8" },
 ];
 
-const PRESET_WIDTHS = [
-  { label: "Fino", value: 3 },
-  { label: "Medio", value: 8 },
-  { label: "Grueso", value: 16 },
-  { label: "Marcador", value: 30 },
+const PRESET_WIDTH_VALUES = [
+  { key: "thin" as const, value: 3 },
+  { key: "medium" as const, value: 8 },
+  { key: "thick" as const, value: 16 },
+  { key: "marker" as const, value: 30 },
 ];
 
 export function DrawingControls({
@@ -77,6 +78,7 @@ export function DrawingControls({
   onToggleVisibility,
   onUpdateDrawingLayer,
 }: DrawingControlsProps) {
+  const { t } = useI18n();
   const strokesCount = drawing.strokes?.length || 0;
 
   return (
@@ -99,7 +101,7 @@ export function DrawingControls({
           </div>
           <div>
             <h3 className="text-sm font-bold tracking-wide" style={{ color: "var(--text-primary)" }}>
-              Capa de Dibujo en Vivo
+              {t.drawing.title}
             </h3>
           </div>
         </div>
@@ -120,17 +122,17 @@ export function DrawingControls({
                   border: "1px solid var(--border-subtle)",
                 }
           }
-          title={drawing.is_visible ? "Ocultar en OBS" : "Mostrar en OBS"}
+          title={drawing.is_visible ? t.common.hideInObs : t.common.showInObs}
         >
           {drawing.is_visible ? (
             <>
               <Eye className="w-3.5 h-3.5" />
-              <span>Visible</span>
+              <span>{t.common.visible}</span>
             </>
           ) : (
             <>
               <EyeOff className="w-3.5 h-3.5" />
-              <span>Oculto</span>
+              <span>{t.common.hidden}</span>
             </>
           )}
         </button>
@@ -175,16 +177,16 @@ export function DrawingControls({
             <p className="text-xs font-bold" style={{ color: "var(--text-primary)" }}>
               {isDrawingModeActive
                 ? activeTool === "eraser"
-                  ? "MODO BORRADOR ACTIVO"
-                  : "MODO LÁPIZ ACTIVO"
-                : "Modo Selección de Capas"}
+                  ? t.drawing.eraserModeActive
+                  : t.drawing.pencilModeActive
+                : t.drawing.selectionMode}
             </p>
             <p className="text-[11px]" style={{ color: "var(--text-body)" }}>
               {isDrawingModeActive
                 ? activeTool === "eraser"
-                  ? "Arrastra sobre los trazos en el lienzo para borrarlos"
-                  : "Haz clic y arrastra en el lienzo para dibujar"
-                : "Haz clic para activar el dibujo sobre el lienzo"}
+                  ? t.drawing.eraserModeDesc
+                  : t.drawing.pencilModeDesc
+                : t.drawing.selectionModeDesc}
             </p>
           </div>
         </div>
@@ -210,9 +212,9 @@ export function DrawingControls({
         >
           {isDrawingModeActive
             ? activeTool === "eraser"
-              ? "Borrando"
-              : "Dibujando"
-            : "Activar"}
+              ? t.drawing.erasingBtn
+              : t.drawing.drawingBtn
+            : t.drawing.activateBtn}
         </button>
       </div>
 
@@ -240,7 +242,7 @@ export function DrawingControls({
           }
         >
           <PenTool className="w-4 h-4" />
-          <span>Lápiz</span>
+          <span>{t.drawing.pencil}</span>
         </button>
 
         <button
@@ -253,9 +255,9 @@ export function DrawingControls({
           style={
             activeTool === "eraser" && isDrawingModeActive
               ? {
-                  backgroundColor: "rgba(200, 56, 90, 0.16)",
+                  backgroundColor: "var(--danger-bg)",
                   border: "1px solid var(--danger)",
-                  color: "#f8dce2",
+                  color: "var(--danger-text)",
                 }
               : {
                   backgroundColor: "var(--bg-surface)",
@@ -265,7 +267,7 @@ export function DrawingControls({
           }
         >
           <Eraser className="w-4 h-4" />
-          <span>Borrador</span>
+          <span>{t.drawing.eraser}</span>
         </button>
       </div>
 
@@ -297,12 +299,12 @@ export function DrawingControls({
                 }}
                 style={{
                   backgroundColor: color.hex,
-                  border: isSelected ? "2px solid var(--accent-bright)" : "1px solid rgba(255,248,230,0.16)",
+                  border: isSelected ? "2px solid var(--accent-bright)" : "1px solid var(--border-medium)",
                 }}
                 className={`w-full aspect-square max-w-[30px] mx-auto rounded-md flex items-center justify-center transition-all ${
                   isSelected ? "scale-110 shadow-lg z-10" : "hover:scale-105"
                 }`}
-                title={color.name}
+                title={t.drawing.colors[color.hex] || color.name}
               >
                 {isSelected && (
                   <Check
@@ -324,7 +326,7 @@ export function DrawingControls({
           style={{ borderTop: "1px solid var(--border-subtle)" }}
         >
           <span className="text-xs font-medium" style={{ color: "var(--text-body)" }}>
-            Color personalizado:
+            {t.drawing.customColor}
           </span>
           <div className="flex items-center space-x-2">
             <label
@@ -333,7 +335,7 @@ export function DrawingControls({
                 backgroundColor: strokeColor,
                 border: "2px solid var(--border-accent)",
               }}
-              title="Seleccionar color personalizado"
+              title={t.drawing.customColorTitle}
             >
               <input
                 type="color"
@@ -358,7 +360,7 @@ export function DrawingControls({
       {/* Stroke Width Slider & Presets */}
       <div className="lux-subcard p-3 space-y-2">
         <div className="flex justify-between text-xs font-semibold">
-          <span style={{ color: "var(--text-body)" }}>Grosor del Trazo</span>
+          <span style={{ color: "var(--text-body)" }}>{t.drawing.strokeWidth}</span>
           <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
             {strokeWidth}px
           </span>
@@ -375,11 +377,11 @@ export function DrawingControls({
             onChangeWidth(isNaN(val) ? 8 : val);
           }}
           className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-          style={{ backgroundColor: "#26221c" }}
+          style={{ backgroundColor: "var(--slider-track)" }}
         />
 
         <div className="grid grid-cols-4 gap-1 pt-1">
-          {PRESET_WIDTHS.map((pw) => {
+          {PRESET_WIDTH_VALUES.map((pw) => {
             const active = strokeWidth === pw.value;
             return (
               <button
@@ -401,7 +403,7 @@ export function DrawingControls({
                       }
                 }
               >
-                {pw.label}
+                {t.drawing.widths[pw.key]}
               </button>
             );
           })}
@@ -411,7 +413,7 @@ export function DrawingControls({
       {/* Stroke Opacity Slider */}
       <div className="lux-subcard p-3 space-y-1.5">
         <div className="flex justify-between text-xs font-semibold">
-          <span style={{ color: "var(--text-body)" }}>Opacidad del Trazo</span>
+          <span style={{ color: "var(--text-body)" }}>{t.drawing.strokeOpacity}</span>
           <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
             {Math.round(strokeOpacity * 100)}%
           </span>
@@ -428,7 +430,7 @@ export function DrawingControls({
             onChangeOpacity(isNaN(val) ? 1.0 : val);
           }}
           className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-          style={{ backgroundColor: "#26221c" }}
+          style={{ backgroundColor: "var(--slider-track)" }}
         />
       </div>
 
@@ -439,10 +441,10 @@ export function DrawingControls({
           onClick={onUndoStroke}
           disabled={strokesCount === 0}
           className="btn btn-secondary btn-sm w-full"
-          title="Deshacer el último trazo dibujado"
+          title={t.drawing.undoTitle}
         >
           <Undo2 className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-          <span>Deshacer ({strokesCount})</span>
+          <span>{t.drawing.undo(strokesCount)}</span>
         </button>
 
         <button
@@ -450,10 +452,10 @@ export function DrawingControls({
           onClick={onClearDrawing}
           disabled={strokesCount === 0}
           className="btn btn-danger btn-sm w-full"
-          title="Borrar todo el dibujo"
+          title={t.drawing.clearAllTitle}
         >
           <Trash2 className="w-3.5 h-3.5" />
-          <span>Limpiar Todo</span>
+          <span>{t.drawing.clearAll}</span>
         </button>
       </div>
     </div>

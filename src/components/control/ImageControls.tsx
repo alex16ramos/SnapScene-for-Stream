@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { OverlayState, OverlayLayer, MediaItem } from "@/types";
 import { parseGiphyUrl, extractMediaName } from "@/lib/utils";
+import { useI18n } from "@/components/AppProviders";
 
 interface ImageControlsProps {
   room: string;
@@ -71,6 +72,7 @@ export function ImageControls({
   onReorderLayers,
   onBroadcastChange,
 }: ImageControlsProps) {
+  const { t } = useI18n();
   const [savedImages, setSavedImages] = useState<MediaItem[]>([]);
   const [urlInput, setUrlInput] = useState("");
   const [nameInput, setNameInput] = useState("");
@@ -130,13 +132,13 @@ export function ImageControls({
     setErrorMsg(null);
 
     if (savedImages.length >= MAX_IMAGE_LIMIT) {
-      setErrorMsg(`Límite alcanzado: Máximo ${MAX_IMAGE_LIMIT} imágenes guardadas.`);
+      setErrorMsg(t.images.limitReached(MAX_IMAGE_LIMIT));
       return;
     }
 
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
       const sizeMB = (file.size / 1024 / 1024).toFixed(1);
-      setErrorMsg(`El archivo pesa ${sizeMB} MB. El máximo es de 8 MB.`);
+      setErrorMsg(t.images.fileTooLarge(sizeMB));
       return;
     }
 
@@ -159,7 +161,7 @@ export function ImageControls({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || "Error al subir imagen");
+        throw new Error(data.message || t.images.uploadError);
       }
 
       if (data.item) {
@@ -173,7 +175,7 @@ export function ImageControls({
       // Add to active overlay layers
       onAddLayer({ name: file.name.replace(/\.[^/.]+$/, ""), url: data.url });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Error al subir archivo";
+      const msg = err instanceof Error ? err.message : t.images.uploadError;
       setErrorMsg(msg);
     } finally {
       setIsUploading(false);
@@ -189,7 +191,7 @@ export function ImageControls({
     const rawUrl = urlInput.trim();
     const targetUrl = parseGiphyUrl(rawUrl);
     const targetName =
-      nameInput.trim() || `Imagen ${savedImages.length + 1}`;
+      nameInput.trim() || `${t.common.imagePrefix} ${savedImages.length + 1}`;
 
     onAddLayer({ name: targetName, url: targetUrl });
 
@@ -318,7 +320,7 @@ export function ImageControls({
           </div>
           <div>
             <h3 className="text-sm font-bold tracking-wide" style={{ color: "var(--text-primary)" }}>
-              Imágenes & Capas Simultáneas
+              {t.images.title}
             </h3>
           </div>
         </div>
@@ -356,14 +358,14 @@ export function ImageControls({
           <div className="flex items-center justify-between text-xs font-semibold">
             <span className="flex items-center space-x-1.5" style={{ color: "var(--accent-bright)" }}>
               <Layers className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-              <span>Capas en Pantalla ({imageLayers.length})</span>
+              <span>{t.images.layersOnScreen(imageLayers.length)}</span>
             </span>
           </div>
 
           <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
             {imageLayers.map((layer, idx) => {
               const isSelected = activeLayer?.id === layer.id;
-              const cleanName = `Imagen ${idx + 1}`;
+              const cleanName = `${t.common.imagePrefix} ${idx + 1}`;
 
               return (
                 <div
@@ -403,7 +405,7 @@ export function ImageControls({
                       onClick={(e) => handleMoveLayer(idx, "up", e)}
                       className="p-1 rounded transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
                       style={{ color: "var(--text-body)" }}
-                      title="Subir capa (superponer al frente)"
+                      title={t.images.moveUpTooltip}
                     >
                       <ChevronUp className="w-3.5 h-3.5" />
                     </button>
@@ -414,7 +416,7 @@ export function ImageControls({
                       onClick={(e) => handleMoveLayer(idx, "down", e)}
                       className="p-1 rounded transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
                       style={{ color: "var(--text-body)" }}
-                      title="Bajar capa (enviar al fondo)"
+                      title={t.images.moveDownTooltip}
                     >
                       <ChevronDown className="w-3.5 h-3.5" />
                     </button>
@@ -428,8 +430,8 @@ export function ImageControls({
                       style={{ color: layer.is_locked ? "var(--accent-bright)" : "var(--text-muted)" }}
                       title={
                         layer.is_locked
-                          ? "Desfijar capa (permitir mover)"
-                          : "Fijar capa (bloquear posición)"
+                          ? t.common.unlockLayerTooltip
+                          : t.common.lockLayerTooltip
                       }
                     >
                       {layer.is_locked ? (
@@ -446,7 +448,7 @@ export function ImageControls({
                       }}
                       className="p-1 rounded transition-colors"
                       style={{ color: layer.is_visible ? "var(--success)" : "var(--text-muted)" }}
-                      title={layer.is_visible ? "Ocultar" : "Mostrar"}
+                      title={layer.is_visible ? t.common.hide : t.common.show}
                     >
                       {layer.is_visible ? (
                         <Eye className="w-3.5 h-3.5" />
@@ -462,7 +464,7 @@ export function ImageControls({
                       }}
                       className="p-1 rounded transition-colors hover:opacity-80"
                       style={{ color: "var(--danger)" }}
-                      title="Quitar de pantalla"
+                      title={t.images.removeFromScreenTooltip}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -488,7 +490,7 @@ export function ImageControls({
               <Sliders className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
               <span className="truncate max-w-[140px]">
                 {activeLayer.name?.toLowerCase().includes("capa principal")
-                  ? extractMediaName(activeLayer.image_url, "Imagen")
+                  ? extractMediaName(activeLayer.image_url, t.common.imagePrefix)
                   : activeLayer.name}
               </span>
             </div>
@@ -498,14 +500,14 @@ export function ImageControls({
               style={{ color: "var(--text-body)" }}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
+              <span>{t.common.reset}</span>
             </button>
           </div>
 
           {/* Opacity Slider */}
           <div className="space-y-1">
             <div className="flex justify-between text-xs font-semibold">
-              <span style={{ color: "var(--text-body)" }}>Opacidad</span>
+              <span style={{ color: "var(--text-body)" }}>{t.images.opacity}</span>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {Math.round((activeLayer.opacity ?? 1.0) * 100)}%
               </span>
@@ -521,14 +523,14 @@ export function ImageControls({
                 onUpdateLayer(activeLayer.id, { opacity: isNaN(val) ? 1.0 : val });
               }}
               className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-              style={{ backgroundColor: "#26221c" }}
+              style={{ backgroundColor: "var(--slider-track)" }}
             />
           </div>
 
           {/* Width / Ancho Slider */}
           <div className="space-y-1">
             <div className="flex justify-between text-xs font-semibold">
-              <span style={{ color: "var(--text-body)" }}>Ancho (Horizontal)</span>
+              <span style={{ color: "var(--text-body)" }}>{t.images.widthHorizontal}</span>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {((activeLayer.scale_x ?? 1.0) * (activeLayer.scale ?? 1.0)).toFixed(2)}x
               </span>
@@ -544,14 +546,14 @@ export function ImageControls({
                 onUpdateLayer(activeLayer.id, { scale_x: isNaN(val) ? 1.0 : val });
               }}
               className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-              style={{ backgroundColor: "#26221c" }}
+              style={{ backgroundColor: "var(--slider-track)" }}
             />
           </div>
 
           {/* Height / Alto Slider */}
           <div className="space-y-1">
             <div className="flex justify-between text-xs font-semibold">
-              <span style={{ color: "var(--text-body)" }}>Alto (Vertical)</span>
+              <span style={{ color: "var(--text-body)" }}>{t.images.heightVertical}</span>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {((activeLayer.scale_y ?? 1.0) * (activeLayer.scale ?? 1.0)).toFixed(2)}x
               </span>
@@ -567,14 +569,14 @@ export function ImageControls({
                 onUpdateLayer(activeLayer.id, { scale_y: isNaN(val) ? 1.0 : val });
               }}
               className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-              style={{ backgroundColor: "#26221c" }}
+              style={{ backgroundColor: "var(--slider-track)" }}
             />
           </div>
 
           {/* Proportional Scale Slider */}
           <div className="space-y-1">
             <div className="flex justify-between text-xs font-semibold">
-              <span style={{ color: "var(--text-body)" }}>Escala General</span>
+              <span style={{ color: "var(--text-body)" }}>{t.images.generalScale}</span>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
                 {(activeLayer.scale ?? 1.0).toFixed(2)}x
               </span>
@@ -590,7 +592,7 @@ export function ImageControls({
                 onUpdateLayer(activeLayer.id, { scale: isNaN(val) ? 1.0 : val });
               }}
               className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-              style={{ backgroundColor: "#26221c" }}
+              style={{ backgroundColor: "var(--slider-track)" }}
             />
           </div>
 
@@ -599,10 +601,10 @@ export function ImageControls({
             <div className="flex items-center justify-between mb-1.5 text-xs">
               <span className="flex items-center space-x-1 font-semibold" style={{ color: "var(--text-body)" }}>
                 <Clock className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-                <span>Auto-Ocultar:</span>
+                <span>{t.images.autoHide}</span>
               </span>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-bright)" }}>
-                {activeLayer.auto_hide_seconds ? `${activeLayer.auto_hide_seconds}s` : "Fijo"}
+                {activeLayer.auto_hide_seconds ? `${activeLayer.auto_hide_seconds}s` : t.common.fixed}
               </span>
             </div>
             <div className="grid grid-cols-6 gap-1">
@@ -627,7 +629,7 @@ export function ImageControls({
                           }
                     }
                   >
-                    {opt.label}
+                    {opt.value === 0 ? t.common.fixed : opt.label}
                   </button>
                 );
               })}
@@ -643,7 +645,7 @@ export function ImageControls({
           }}
         >
           <p className="text-xs" style={{ color: "var(--text-body)" }}>
-            Ninguna capa seleccionada. Haz clic en una imagen para editar su opacidad y tamaño.
+            {t.images.noLayerSelected}
           </p>
         </div>
       )}
@@ -653,7 +655,7 @@ export function ImageControls({
         <div className="flex items-center justify-between text-sm font-semibold">
           <div className="flex items-center space-x-1.5" style={{ color: "var(--text-primary)" }}>
             <FolderOpen className="w-4 h-4" style={{ color: "var(--accent)" }} />
-            <span>Galería Guardada ({savedImages.length}/{MAX_IMAGE_LIMIT})</span>
+            <span>{t.images.savedGallery(savedImages.length, MAX_IMAGE_LIMIT)}</span>
           </div>
         </div>
 
@@ -683,7 +685,7 @@ export function ImageControls({
                           border: "1px solid var(--border-subtle)",
                         }
                   }
-                  title={`${img.name} (Clic para añadir al lienzo)`}
+                  title={`${img.name} (${t.images.clickToAddTooltip})`}
                 >
                   <div
                     className="w-full h-14 rounded-lg overflow-hidden flex items-center justify-center relative"
@@ -721,10 +723,10 @@ export function ImageControls({
                         }}
                         className="p-1 rounded shadow"
                         style={{
-                          backgroundColor: "rgba(10, 9, 7, 0.9)",
+                          backgroundColor: "var(--badge-dark-bg)",
                           color: "var(--accent-bright)",
                         }}
-                        title="Renombrar imagen"
+                        title={t.images.renameImageTooltip}
                       >
                         <Pencil className="w-2.5 h-2.5" />
                       </button>
@@ -732,10 +734,10 @@ export function ImageControls({
                         onClick={(e) => handleDeleteSavedImage(img.id, e)}
                         className="p-1 rounded shadow"
                         style={{
-                          backgroundColor: "rgba(10, 9, 7, 0.9)",
+                          backgroundColor: "var(--badge-dark-bg)",
                           color: "var(--danger)",
                         }}
-                        title="Eliminar de la galería"
+                        title={t.images.deleteFromGalleryTooltip}
                       >
                         <Trash2 className="w-2.5 h-2.5" />
                       </button>
@@ -793,7 +795,7 @@ export function ImageControls({
           </div>
         ) : (
           <p className="text-xs text-center py-3" style={{ color: "var(--text-muted)" }}>
-            No tienes imágenes guardadas. Arrastra archivos abajo.
+            {t.images.noSavedImages}
           </p>
         )}
       </div>
@@ -814,7 +816,7 @@ export function ImageControls({
           }}
           onClick={() => {
             if (savedImages.length >= MAX_IMAGE_LIMIT) {
-              setErrorMsg(`Límite alcanzado: Máximo ${MAX_IMAGE_LIMIT} imágenes.`);
+              setErrorMsg(t.images.limitReached(MAX_IMAGE_LIMIT));
               return;
             }
             fileInputRef.current?.click();
@@ -849,7 +851,7 @@ export function ImageControls({
           <div className="flex items-center justify-center space-x-2">
             <Upload className="w-4 h-4" style={{ color: "var(--accent)" }} />
             <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
-              {isUploading ? "Subiendo..." : "Subir Imagen o GIF (máx. 8 MB)"}
+              {isUploading ? t.images.uploading : t.images.uploadPrompt}
             </span>
           </div>
         </div>
@@ -875,7 +877,7 @@ export function ImageControls({
               GIPHY
             </span>
             <span className="text-xs truncate" style={{ color: "var(--text-body)" }}>
-              Copia y pega cualquier GIF de GIPHY
+              {t.images.giphyDesc}
             </span>
           </div>
           <a
@@ -884,7 +886,7 @@ export function ImageControls({
             rel="noopener noreferrer"
             className="btn btn-secondary btn-sm px-2.5 py-1 text-xs flex-shrink-0"
           >
-            <span>Buscar GIFs</span>
+            <span>{t.images.searchGifs}</span>
             <ExternalLink className="w-2.5 h-2.5" style={{ color: "var(--accent)" }} />
           </a>
         </div>
@@ -896,7 +898,7 @@ export function ImageControls({
               type="url"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="URL de imagen / GIF..."
+              placeholder={t.images.urlPlaceholder}
               className="w-full rounded-[10px] px-2.5 py-1.5 text-xs focus:outline-none pr-7"
               style={{
                 backgroundColor: "var(--bg-base)",
@@ -914,7 +916,7 @@ export function ImageControls({
             disabled={!urlInput.trim()}
             className="btn btn-primary btn-sm px-3 py-1.5"
           >
-            Añadir
+            {t.common.add}
           </button>
         </form>
       </div>

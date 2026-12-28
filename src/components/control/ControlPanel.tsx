@@ -22,12 +22,14 @@ import { TextControls } from "./TextControls";
 import { DrawingControls } from "./DrawingControls";
 import { WidgetControls } from "./WidgetControls";
 import { ImageIcon, Music, Type, PenTool, Globe } from "lucide-react";
+import { useI18n } from "@/components/AppProviders";
 
 interface ControlPanelProps {
   room: string;
 }
 
 export function ControlPanel({ room }: ControlPanelProps) {
+  const { t } = useI18n();
   const [token, setToken] = useState<string | null>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [isConnected, setIsConnected] = useState(false);
@@ -384,7 +386,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
           const imageLayersCount = prevLayers.filter((l) => l.type !== "text" && l.type !== "widget").length;
           const newLayer: OverlayLayer = {
             id: `layer-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-            name: `Imagen ${imageLayersCount + 1}`,
+            name: `${t.common.imagePrefix} ${imageLayersCount + 1}`,
             type: "image",
             image_url: media.url,
             is_visible: false,
@@ -406,7 +408,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
         return updated;
       });
     },
-    [broadcastAndPersistLayers]
+    [broadcastAndPersistLayers, t.common.imagePrefix]
   );
 
   // Add text layer (max 5)
@@ -418,10 +420,10 @@ export function ControlPanel({ room }: ControlPanelProps) {
 
         const newLayer: OverlayLayer = {
           id: `text-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-          name: `Texto ${textCount + 1}`,
+          name: `${t.common.textPrefix} ${textCount + 1}`,
           type: "text",
           image_url: "",
-          text: customText || "¡Escribe aquí tu texto!",
+          text: customText || t.controlPanel.defaultTextContent,
           font_family: "Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif",
           font_size: 56,
           is_bold: false,
@@ -809,7 +811,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
           className="text-sm font-medium"
           style={{ color: "var(--text-body)" }}
         >
-          Cargando sala...
+          {t.controlPanel.loadingRoom}
         </p>
       </div>
     );
@@ -869,7 +871,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
                 }
               >
                 <ImageIcon className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate text-[11px]">Imágenes</span>
+                <span className="truncate text-[11px]">{t.controlPanel.tabs.images}</span>
                 {imageLayers.length > 0 && (
                   <span
                     className="absolute top-1 right-1 text-[10px] leading-none px-1.5 py-0.5 rounded-full"
@@ -907,7 +909,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
                 }
               >
                 <Type className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate text-[11px]">Textos</span>
+                <span className="truncate text-[11px]">{t.controlPanel.tabs.text}</span>
                 {textLayers.length > 0 && (
                   <span
                     className="absolute top-1 right-1 text-[10px] leading-none px-1.5 py-0.5 rounded-full"
@@ -945,7 +947,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
                 }
               >
                 <Globe className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate text-[11px]">Fuente</span>
+                <span className="truncate text-[11px]">{t.controlPanel.tabs.widgets}</span>
                 {widgetLayers.length > 0 && (
                   <span
                     className="absolute top-1 right-1 text-[10px] leading-none px-1.5 py-0.5 rounded-full"
@@ -983,7 +985,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
                 }
               >
                 <PenTool className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate text-[11px]">Dibujo</span>
+                <span className="truncate text-[11px]">{t.controlPanel.tabs.drawing}</span>
                 {drawing.strokes.length > 0 && (
                   <span
                     className="absolute top-1 right-1 text-[10px] leading-none px-1.5 py-0.5 rounded-full"
@@ -1021,7 +1023,7 @@ export function ControlPanel({ room }: ControlPanelProps) {
                 }
               >
                 <Music className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate text-[11px]">Sonidos</span>
+                <span className="truncate text-[11px]">{t.controlPanel.tabs.audio}</span>
               </button>
             </div>
 
